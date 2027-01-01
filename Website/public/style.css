@@ -118,6 +118,9 @@ figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
 .route li:last-child { padding-bottom: 0; } .route li:last-child::before { display: none; }
 .route li::after { content: ""; position: absolute; left: 4px; top: 15px; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); border: 6px solid var(--c); transition: background .15s; }
 .route li.on::after { background: var(--c); }
+/* Steps above the current one are done. */
+.route li:has(~ .on)::after { background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2300985f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.500 7.600 13 14 5.500'/%3E%3C/svg%3E") center / 18px no-repeat; }
+[data-theme=dark] .route li:has(~ .on)::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2315b377' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.500 7.600 13 14 5.500'/%3E%3C/svg%3E"); }
 .route h3 { font-size: 28px; line-height: 1.15; }
 .route li p { margin-top: 8px; max-width: 34em; }
 .stage img, .route li img { border-radius: 13px; filter: drop-shadow(0 0 1px rgba(6,26,48,.35)) drop-shadow(0 10px 20px rgba(6,26,48,.16)); }
