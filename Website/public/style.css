@@ -64,6 +64,8 @@ h1 { font-size: clamp(52px, 8cqw, 104px); line-height: .94; letter-spacing: -.02
 .lead { margin: 24px 0 28px; font-size: clamp(18px, 1.6cqw, 21px); max-width: 27em; }
 .download { display: inline-block; padding: 15px 28px; border-radius: 14px; background: #0d5499; color: #fff; font-size: 18px; font-weight: 600; text-decoration: none; }
 .icon { width: 1.2em; height: 1.2em; margin-right: .5em; vertical-align: -.24em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.get { display: flex; flex-wrap: wrap; gap: 12px; } .get .download { padding: 15px 22px; white-space: nowrap; } .get .icon { margin: 0 0 0 .6em; opacity: .75; }
+.logo { width: 1.15em; height: 1.15em; margin-right: .5em; vertical-align: -.2em; fill: currentColor; }
 .download:hover { background: #0a437b; }
 .small { margin-top: 14px; font-size: 15px; color: var(--soft); }
 
@@ -121,7 +123,7 @@ h1 { font-size: clamp(52px, 8cqw, 104px); line-height: .94; letter-spacing: -.02
 .step button:hover { background: var(--select); color: #fff; } .step button:disabled { opacity: .4; }
 .foot { margin-top: 14px; font-size: 12px; color: var(--soft); }
 
-.shots, .transport, .route, .questions { padding: clamp(72px, 10cqw, 136px) var(--side) 0; }
+.shots, .transport, .route, .ubuntu, .questions { padding: clamp(72px, 10cqw, 136px) var(--side) 0; }
 
 figure { margin: 36px 0 0; }
 figure img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--edge); }
@@ -162,6 +164,12 @@ figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
 .stage img, .route li img { border-radius: 13px; filter: drop-shadow(0 0 1px rgba(6,26,48,.35)) drop-shadow(0 10px 20px rgba(6,26,48,.16)); }
 .route li img { display: none; max-width: calc(100% - 20px); height: auto; margin: 4px 0 20px 20px; }
 
+.ubuntu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+.ubuntu > img { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgba(6,26,48,.25); }
+.ubuntu h2 .logo { margin-right: .3em; color: #e95420; } .ubuntu ol { margin: 24px 0 0; padding-left: 1.3em; } .ubuntu li { padding: 5px 0 5px 4px; } .ubuntu div > p { margin-top: 16px; color: var(--soft); }
+.command { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0b2239; color: #fff; }
+.command code { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; } .command button { flex: none; padding: 7px 13px; border: 0; border-radius: 8px; background: rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .command button:hover { background: rgba(255,255,255,.28); } .command .done { background: #00804f; } .command .done::before { content: "✓ "; }
+
 .questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
 details { border-bottom: 1px solid var(--edge); }
 summary { padding: 18px 0; font-weight: 600; font-size: 19px; cursor: pointer; }
@@ -176,12 +184,13 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
 
 @container (max-width: 860px) {
 
-  .route, .questions { grid-template-columns: minmax(0, 1fr); }
+  .route, .ubuntu, .questions { grid-template-columns: minmax(0, 1fr); }
   .intro { position: static; }
   .stage, .strip { display: none; }
   .route li img { display: block; }
   .route li.on div { background: none; }
 }
+@container (min-width: 761px) and (max-width: 1060px) { .get { gap: 9px; } .get .download { padding: 12px 14px; font-size: 15px; } .get .icon { display: none; } .lead { margin: 18px 0 20px; } }
 @container (max-width: 760px) { .top nav { display: none; } }
 @container (max-width: 760px) { .board li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 14px; } .board i { font-size: 32px; grid-row: span 2; } .board h3 { font-size: 24px; } .board p { grid-column: 2 / -1; grid-row: 2; font-size: 15px; } }
 @container (max-width: 420px) { #rows span:nth-child(5), .bar-bottom kbd { display: none; } .head svg { right: -62px; } .row { gap: 8px; } .row b { font-size: 12px; } .seg button { padding: 3px 6px; } }

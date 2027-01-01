@@ -296,3 +296,11 @@ for (const list of [steps, thumbs]) list.forEach((el, i) => {
   for (const event of ['pointerenter', 'focusin', 'click']) el.addEventListener(event, () => pick(i));
 });
 pick(0);
+
+// On Ubuntu the download is only the first step, so the page goes on to the command.
+$('#deb').onclick = () => { setTimeout(() => $('#ubuntu').scrollIntoView(), 300); };
+$('#copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#command').textContent); } catch { return getSelection().selectAllChildren($('#command')); }
+  $('#copy').classList.add('done');
+  setTimeout(() => $('#copy').classList.remove('done'), 2000);
+};
