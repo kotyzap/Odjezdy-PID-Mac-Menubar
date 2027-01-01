@@ -31,22 +31,24 @@ a { color: var(--blue); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
 
 /* The Mac's menu bar. On small windows it sits on top of a normal page. */
-.menubar { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; font-size: 13px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); }
+.menubar { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; font-size: 13px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); }
 .menubar p { display: flex; gap: 16px; margin-right: auto; white-space: nowrap; }
 .menubar svg { flex: none; }
-#item { height: 24px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
-#item:hover, #item[aria-expanded=true] { background: var(--edge); }
+.menubar button { display: flex; align-items: center; height: 24px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.menubar button:hover, #item[aria-expanded=true] { background: var(--edge); }
 #title { display: flex; gap: 14px; }
 #title, #clock { font-variant-numeric: tabular-nums; }
 .screen { container-type: inline-size; }
 .toolbar { display: none; }
 .page { container-type: inline-size; background: var(--paper); outline: none; }
-@container (max-width: 1000px) { #title span:nth-child(3) { display: none; } }
-@container (max-width: 480px) { .menubar p { visibility: hidden; width: 0; } }
+#lang { font-weight: 600; }
+@container (max-width: 1180px) { #title span:nth-child(3) { display: none; } }
+@container (max-width: 480px) { .menubar { gap: 2px; } .menubar p { visibility: hidden; width: 0; } .menubar > svg { display: none; } #clock { padding-left: 6px; } }
+@container (max-width: 350px) { #title span:nth-child(2) { display: none; } }
 
 .top { display: flex; align-items: center; gap: 4px; padding: 10px var(--side); font-size: 16px; background: var(--sky); }
-.top a, .top button { display: flex; align-items: center; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.top a:hover, .top button:hover { background: var(--edge); }
+.top a { display: flex; align-items: center; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.top a:hover { background: var(--edge); }
 .top .app { gap: 10px; padding-left: 0; font-weight: 700; } .top .app:hover { background: none; }
 .top nav { display: flex; }
 
