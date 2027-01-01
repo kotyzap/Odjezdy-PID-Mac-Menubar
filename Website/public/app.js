@@ -25,11 +25,12 @@ const icons = { 0: '🚋', 1: '🚇', 2: '🚆', 4: '⛴️', 7: '🚞', 11: '�
 const station = { name: 'Smíchovské nádraží' };
 const sample = [[1, 'B', 'Černý Most', 3, 0], [0, '20', 'Sídliště Modřany', 5, 1], [3, '196', 'Kačerov', 8, 0], [2, 'S7', 'Beroun', 14, 2], [0, '12', 'Sídliště Barrandov', 19, 0], [3, '118', 'Sídliště Spořilov', 23, 0]];
 const start = Date.now();
+let touched = false;   // the visitor changed which lines are shown
 let live = null;   // { node, name, list, guess, away }; guess: picked by approximate location, away: the visitor's own stop
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
 
 // The same settings as in the app. They change only this demo.
-const set = { display: 'minutes', walk: 3, count: 3, hidden: new Set() };
+const set = { display: 'minutes', walk: 3, count: 3, hidden: new Set(['12', '118', 'S7']) };
 const range = { walk: [0, 30], count: [1, 3] };
 // How many departures fit beside the notch or on a phone.
 function fit() {
@@ -38,10 +39,20 @@ function fit() {
   return Math.min(set.count, range.count[1]);
 }
 
-// The soonest departure of each type first, so that one busy metro line doesn't fill the whole menu.
-function mixed(list) {
+// One line of each type to start with: metro, tram and bus where they run, otherwise what the station has.
+// The line with the most departures is picked. Small stops with a single type start with all lines.
+const order = [1, 0, 3, 11, 2, 4, 7];
+function preselect(list) {
+  const min = d => (new Date(d.leaves) - Date.now()) / 60000, soon = list.filter(d => min(d) >= set.walk);
+  const count = line => soon.filter(d => d.line === line).length;
+  const types = order.filter(t => soon.some(d => d.type === t)).slice(0, 3);
+  const on = types.length < 2 ? list.map(d => d.line) : types.map(t => soon.filter(d => d.type === t).reduce((a, b) => count(b.line) > count(a.line) ? b : a).line);
+  set.hidden = new Set(list.map(d => d.line).filter(l => !on.includes(l)));
+}
+// The next departure of each type first, so that one busy line doesn't fill the menu bar.
+function mixed(list, count) {
   const first = list.filter((d, i) => list.findIndex(e => e.type === d.type) === i);
-  return [...first, ...list.filter(d => !first.includes(d))].slice(0, 6).sort((a, b) => a.min - b.min);
+  return [...first, ...list.filter(d => !first.includes(d))].slice(0, count).sort((a, b) => a.min - b.min);
 }
 function draw() {
   const now = Date.now(), passed = Math.floor((now - start) / 60000);
@@ -51,8 +62,8 @@ function draw() {
     ? live.list.map(d => ({ ...d, min: Math.round((new Date(d.leaves) - now) / 60000) }))
     : sample.map(([type, line, to, min, late]) => ({ type, line, to, late, min: (((min - passed) % 30) + 30) % 30 }))
   ).filter(d => !set.hidden.has(d.line)).sort((a, b) => a.min - b.min);
-  const list = live?.away ? all.filter(d => d.min >= 0).slice(0, 8) : mixed(all.filter(d => d.min >= set.walk));
-  const soon = list.filter(d => d.min >= set.walk).slice(0, fit());
+  const list = all.filter(d => d.min >= 0).slice(0, 6);
+  const soon = mixed(all.filter(d => d.min >= set.walk), fit());
   $('#stop').textContent = (live ?? station).name;
   // Both texts take up the same place, so nothing moves when they switch every 5 seconds.
   const clock = set.display === 'time' || set.display === 'both' && Math.floor((now - start) / 5000) % 2;
@@ -89,24 +100,24 @@ function describe(cs = '', en = '') {
   else say(`${cs}Ukázka s vymyšlenými časy. ${pick[0]}`, `${en}A demo with made-up times. ${pick[1]}`);
 }
 async function load(node) {
-  const r = await fetch(`/api/departures?stop=${node}`);
+  const r = await fetch(`/api/departures?stop=${node}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
 
 // The settings window
-function setStation(next) { live = next; set.hidden.clear(); draw(); lines(); describe(); }
+function setStation(next) { live = next; touched = false; preselect(next.list); draw(); lines(); describe(); }
 function lines() {
   $('#chosen').textContent = (live ?? station).name;
   $('#choose').hidden = !live;
-  const all = new Map((live?.list ?? sample.map(([type, line]) => ({ type, line }))).map(d => [d.line, d.type]));
-  const order = [1, 0, 11, 3, 2, 4, 7];
+  const all = new Map([...(live?.list ?? sample.map(([type, line]) => ({ type, line })))].map(d => [d.line, d.type]));
   $('#lines').replaceChildren(...[...all].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]) || a[0].localeCompare(b[0], 'cs', { numeric: true })).map(([line, type]) => {
     const b = document.createElement('button');
     b.textContent = line;
     b.className = `t${type}${type === 1 ? line : ''}`;
-    b.ariaPressed = true;
+    b.ariaPressed = !set.hidden.has(line);
     b.onclick = () => {
+      touched = true;
       b.ariaPressed = set.hidden.has(line);
       if (!set.hidden.delete(line)) set.hidden.add(line);
       draw();
@@ -151,9 +162,20 @@ options();
 lines();
 describe();
 setInterval(draw, 5000);
-setInterval(async () => {
-  if (live && !document.hidden) try { live.list = await load(live.node); draw(); } catch {}
-}, 60000);
+async function refresh() {
+  if (!live || document.hidden) return;
+  const now = live;
+  try {
+    const list = await load(now.node);
+    if (live !== now || !list.length) return;
+    live.list = list;
+    if (!touched) preselect(list);   // the same lines may not run at night
+    draw();
+    if ($('#settings').hidden) lines();
+  } catch {}
+}
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', refresh);
 
 // Live data and the button appear only when the server has a Golemio key. The server picks the station by
 // approximate location, so the browser asks about the exact one only after a click on the button.

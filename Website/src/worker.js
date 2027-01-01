@@ -32,20 +32,23 @@ async function spend(kind, request, env) {
   return true;
 }
 
+// Cloudflare tells browsers to keep an answer with a max-age for 4 hours, so they get no-store.
+const fresh = list => new Response(list, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
 // Asks Golemio, or repeats its answer from the last 30 s.
 async function board(query, env, ctx) {
   const cacheKey = `https://odjezdypid.4xs.dev/board?${query}`;
   const hit = await caches.default.match(cacheKey);
-  if (hit) return hit;
+  if (hit) return fresh(await hit.text());
   // Pavel's own app uses the same key, so the Worker takes at most half of its limit.
   const { success } = await env.LIMIT.limit({ key: 'golemio' });
   if (!success) return new Response('Busy', { status: 429 });
   const r = await fetch(`https://api.golemio.cz/v2/pid/departureboards?${query}`, { headers: { 'X-Access-Token': env.GOLEMIO_KEY } });
   if (r.status === 404) return new Response('Unknown stop', { status: 404 });
   if (!r.ok) return new Response('Golemio error', { status: 502 });
-  const answer = Response.json(small(await r.json()), { headers: { 'Cache-Control': 'public, max-age=30' } });
-  ctx.waitUntil(caches.default.put(cacheKey, answer.clone()));
-  return answer;
+  const list = JSON.stringify(small(await r.json()));
+  ctx.waitUntil(caches.default.put(cacheKey, new Response(list, { headers: { 'Cache-Control': 'public, max-age=30' } })));
+  return fresh(list);
 }
 
 const small = ({ departures }) => departures.map(d => ({
@@ -73,6 +76,6 @@ export default {
     if (stop === null) return Response.json(start(request.cf), { headers: { 'Cache-Control': 'no-store' } });
     if (!/^\d{1,5}$/.test(stop)) return new Response('Bad stop', { status: 400 });
     if (!await spend('page', request, env)) return new Response('Too many requests today', { status: 429 });
-    return board(`aswIds[]=${stop}&skip=canceled&minutesAfter=120&limit=40`, env, ctx);
+    return board(`aswIds[]=${stop}&skip=canceled&minutesAfter=120&limit=100`, env, ctx);
   },
 };

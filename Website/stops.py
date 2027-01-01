@@ -1,6 +1,6 @@
 # Makes the stop lists: python3 stops.py
 # public/stops.json: every stop, for "Try your location now".
-# src/hubs.json: bigger stations with several types of transport, for the approximate location.
+# src/hubs.json: stations with metro, tram and bus in Prague, or train and bus in other towns, for the approximate location.
 import json, pathlib, re, urllib.request
 
 here = pathlib.Path(__file__).parent
@@ -17,9 +17,9 @@ for g in groups:
 hubs = []
 for parts in nodes.values():
     all_lines = set().union(*map(lines, parts))
-    types = {t for t, _ in all_lines} - {"ferry", "funicular"}
+    types = {t for t, _ in all_lines}
     prague = parts[0]["municipality"] == "Praha"
-    if types & {"metro", "train"} and len(types) >= (3 if prague else 2) and len(all_lines) >= (12 if prague else 14):
+    if types >= {"metro", "tram", "bus"} or not prague and types >= {"train", "bus"} and len(all_lines) >= 14:
         # A station has several names, such as Praha-Smíchov and Smíchovské nádraží: take the one with the most lines.
         hubs.append(row(max(parts, key=lambda g: len(lines(g)))))
 save("src/hubs.json", sorted(hubs))
