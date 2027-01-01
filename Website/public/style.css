@@ -63,6 +63,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
 h1 { font-size: clamp(52px, 8cqw, 104px); line-height: .94; letter-spacing: -.02em; }
 .lead { margin: 24px 0 28px; font-size: clamp(18px, 1.6cqw, 21px); max-width: 27em; }
 .download { display: inline-block; padding: 15px 28px; border-radius: 14px; background: #0d5499; color: #fff; font-size: 18px; font-weight: 600; text-decoration: none; }
+.icon { width: 1.2em; height: 1.2em; margin-right: .5em; vertical-align: -.24em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .download:hover { background: #0a437b; }
 .small { margin-top: 14px; font-size: 15px; color: var(--soft); }
 
