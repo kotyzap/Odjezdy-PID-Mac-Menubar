@@ -14,6 +14,7 @@ function labels() {
   $('#theme').ariaLabel = cs ? 'Přepnout světlý a tmavý vzhled' : 'Switch light and dark theme';
   $('#lang').ariaLabel = cs ? 'Switch to English' : 'Přepnout do češtiny';
   $('#lang').textContent = cs ? 'EN' : 'CS';
+  document.querySelectorAll('.strip button').forEach((b, i) => { b.ariaLabel = `${cs ? 'Krok' : 'Step'} ${i + 1}`; });
   document.title = cs ? 'Odjezdy PID – Mac Menubar' : 'Odjezdy PID – Mac Menubar: Prague departures';
 }
 labels();
@@ -91,3 +92,17 @@ const item = $('#item'), menu = $('#menu');
 const show = open => { menu.hidden = !open; item.ariaExpanded = open; };
 item.onclick = () => show(menu.hidden);
 addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+
+// Install steps: the text on the right and the pictures on the left point at each other.
+const steps = [...document.querySelectorAll('.route li')], thumbs = [...document.querySelectorAll('.strip button')];
+function pick(n) {
+  steps.forEach((li, i) => li.classList.toggle('on', i === n));
+  thumbs.forEach((b, i) => { b.classList.toggle('on', i === n); b.ariaPressed = i === n; });
+  const img = steps[n].querySelector('img');
+  $('#shot').src = img.src;
+  $('#shot').alt = img.alt;
+}
+for (const list of [steps, thumbs]) list.forEach((el, i) => {
+  for (const event of ['pointerenter', 'focusin', 'click']) el.addEventListener(event, () => pick(i));
+});
+pick(0);
