@@ -82,8 +82,14 @@ if CommandLine.arguments.count > 1 {
     check("reads a choice saved by 1.1", (try? JSONDecoder().decode(Choice.self, from: Data(old.utf8)))?.hidden == ["97"])
     check("line + stop", searchLine("22 pražský hrad", in: g).map(\.destination) == ["Nádraží Hostivař", "Bílá Hora"], searchLine("22 pražský hrad", in: g).map(\.destination))
     check("a stop name is not a line", searchLine("malostranska", in: g).isEmpty && searchLine("andel", in: g).isEmpty)
-    check("unknown line", searchLine("99999", in: g).isEmpty)
     let castle = search("Pražský hrad", in: g)[0]
+    var one = Choice(stop: castle.name, directionID: "598/2", destinations: "", gtfsIds: [], lines: [], type: "tram", hidden: ["23", "97"])
+    check("heading names the lines that are on", castle.destinations(for: one) == "Bílá Hora", castle.destinations(for: one) ?? "nil")
+    one.hidden = []
+    check("heading with all lines on", castle.destinations(for: one) == castle.directions.last?.destinations)
+    one.hidden = castle.stops.flatMap { $0.lines.map(\.name) }
+    check("heading with no line on", castle.destinations(for: one) == nil)
+    check("unknown line", searchLine("99999", in: g).isEmpty)
     check("Pražský hrad has two directions", castle.directions.count == 2)
     check("Pražský hrad → Bílá Hora", castle.directions.last?.destinations.hasPrefix("Bílá Hora") == true, castle.directions.map(\.destinations))
     for s in [castle, search("andel", in: g)[0]] {

@@ -72,8 +72,14 @@ extension StopGroup {
             .sorted { $0.platform.localizedStandardCompare($1.platform) == .orderedAscending }
     }
 
-    private func direction(_ stop: Platform, _ lines: [Line]) -> Direction? {
-        guard !lines.isEmpty, !stop.gtfsIds.isEmpty else { return nil }
+    /// Where the lines that are switched on go. Nil when none are, or when the platform is gone.
+    func destinations(for c: Choice) -> String? {
+        guard let s = stops.first(where: { $0.id == c.directionID }) else { return nil }
+        let on = s.lines.filter { !c.hidden.contains($0.name) && !isHere(cleanDestination($0.direction)) }
+        return on.isEmpty ? nil : label(s, on)
+    }
+
+    private func label(_ stop: Platform, _ lines: [Line]) -> String {
         // Name the daytime destinations; most lines first, otherwise in timetable order.
         let day = lines.filter { $0.isNight != true }
         var order: [String] = [], count: [String: Int] = [:]
@@ -85,11 +91,15 @@ extension StopGroup {
             .sorted { (count[$0.element]!, $1.offset) > (count[$1.element]!, $0.offset) }
             .map(\.element)
         // PID lists train stations as one stop without platforms, so there is no direction to choose.
-        let label = stop.platform == nil && lines[0].type == "train" ? "all trains" : ranked.prefix(3).joined(separator: " / ") + (ranked.count > 3 ? " …" : "")
+        return stop.platform == nil && lines[0].type == "train" ? "all trains" : ranked.prefix(3).joined(separator: " / ") + (ranked.count > 3 ? " …" : "")
+    }
+
+    private func direction(_ stop: Platform, _ lines: [Line]) -> Direction? {
+        guard !lines.isEmpty, !stop.gtfsIds.isEmpty else { return nil }
         var names: [String] = []
         for l in lines where !names.contains(l.name) { names.append(l.name) }
         return Direction(id: stop.id, platform: stop.platform ?? "", gtfsIds: stop.gtfsIds,
-                         destinations: label, lines: names, type: lines[0].type,
+                         destinations: label(stop, lines), lines: names, type: lines[0].type,
                          types: Dictionary(lines.map { ($0.name, $0.type) }) { a, _ in a })
     }
 }
@@ -192,6 +202,9 @@ struct Departure: Decodable {
 
     var icon: String {
         [0: "🚋", 1: "🚇", 2: "🚆", 4: "⛴️", 7: "🚞", 11: "🚎"][route.type] ?? "🚌"
+    }
+    var type: String {
+        [0: "tram", 1: "metro", 2: "train", 4: "ferry", 7: "funicular", 11: "trolleybus"][route.type] ?? "bus"
     }
     var status: String {
         guard delay.is_available else { return "timetable" }

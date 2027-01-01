@@ -1,4 +1,4 @@
-// Odjezdy PID - menu bar item and settings window. 4xs.dev
+// Odjezdy PID - menu bar item and its panel. 4xs.dev
 import AppKit
 import Security
 import ServiceManagement
@@ -35,6 +35,9 @@ enum KeyStore {
 final class Model: ObservableObject {
     @Published var key: String?
     @Published var watches: [Watch] { didSet { Watch.save(watches, .standard); onChange?() } }
+    /// Settings are folded under the departures until someone opens them.
+    @Published var settingsOpen = false
+    @Published var openAtLogin = SMAppService.mainApp.status == .enabled
     /// The stop that Settings shows. Equal to watches.count while a stop is being added.
     @Published var tab = 0
     var choice: Choice? { watches.indices.contains(tab) ? watches[tab].choice : nil }
@@ -54,7 +57,7 @@ final class Model: ObservableObject {
         var error: FetchError?
         var lastSuccess: Date?
     }
-    var live: [String: Live] = [:]   // by direction
+    @Published var live: [String: Live] = [:]   // by direction
     var onChange: (() -> Void)?
 
     init() {
@@ -82,7 +85,36 @@ final class Model: ObservableObject {
             first.count = min(first.count, 2)
             watches = [first, Watch(choice: c, walk: first.walk, count: 1)]
         }
+        nameDestinations()
         Task { await refresh(c) }
+    }
+
+    func toggle(line: String) {
+        guard watches.indices.contains(tab) else { return }
+        if watches[tab].choice.hidden.contains(line) { watches[tab].choice.hidden.removeAll { $0 == line } }
+        else { watches[tab].choice.hidden.append(line) }
+        nameDestinations()
+    }
+
+    /// Keeps each heading to where the lines that are switched on go.
+    private func nameDestinations() {
+        for i in watches.indices {
+            let c = watches[i].choice
+            if let to = groups.first(where: { $0.stops.contains { $0.id == c.directionID } })?.destinations(for: c), to != c.destinations {
+                watches[i].choice.destinations = to
+            }
+        }
+    }
+
+    func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
+        openAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     func removeStop() {
@@ -144,7 +176,7 @@ final class Model: ObservableObject {
     func loadStops() async {
         guard !loadingStops else { return }
         loadingStops = true; stopsError = nil
-        defer { loadingStops = false }
+        defer { loadingStops = false; nameDestinations() }
         let file = Self.cache
         let age = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
             .contentModificationDate.map { -$0.timeIntervalSinceNow }
@@ -168,11 +200,21 @@ final class Model: ObservableObject {
 
 // MARK: Menu bar
 
+/// A borderless window that still takes typing, and closes with Escape.
+final class Panel: NSPanel {
+    var onEscape: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override func sendEvent(_ e: NSEvent) {
+        if e.type == .keyDown && e.keyCode == 53 { onEscape?() } else { super.sendEvent(e) }
+    }
+}
+
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = Model()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private var window: NSWindow?
+    private var panel: Panel?
+    private var closed = Date.distantPast
     private var switching: Timer?
     private var showTime = false
     private var trialEnd: Timer?
@@ -189,10 +231,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         editItem.submenu = edit
         NSApp.mainMenu = main
 
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        menu.delegate = self
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(togglePanel)
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         model.onChange = { [weak self] in self?.update() }
         update()
 
@@ -205,12 +246,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task { await tick() }
         if model.key == nil || model.watches.isEmpty {
             // The item needs a moment to get its place in the menu bar.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.openSettings() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.openPanel() }
         }
     }
 
-    // Opening the app again shows Settings, also when the menu bar has no room for the item.
-    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { openSettings(); return true }
+    // Opening the app again shows the panel, also when the menu bar has no room for the item.
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { openPanel(); return true }
 
     private func tick() async {
         await model.refresh()
@@ -238,7 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     guard let self, self.model.key == nil else { return }
                     self.model.endTrial()
-                    self.openSettings()
+                    self.openPanel()
                 }
             }
             RunLoop.main.add(t, forMode: .common)
@@ -281,104 +322,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return out
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        for w in model.watches {
-            let c = w.choice, live = model.live[c.directionID] ?? Model.Live()
-            menu.addItem(.sectionTitle("\(c.stop) → \(c.destinations)"))
-            if let e = live.error { menu.addItem(withTitle: "⚠️ \(e.text)", action: nil, keyEquivalent: "") }
-            let now = Date()
-            let list = upcoming(live.departures, choice: c, now: now).prefix(model.watches.count > 1 ? 5 : 8)
-            for d in list { menu.addItem(.departure(d, now)) }
-            if list.isEmpty && live.error == nil && live.lastSuccess != nil {
-                menu.addItem(withTitle: "Nothing in the next 6 hours", action: nil, keyEquivalent: "")
-            }
-            menu.addItem(.separator())
-        }
-        if model.key == nil {
-            let left = Int((Trial.left(since: model.trialStart) / 60).rounded(.up))
-            add(menu, left > 0 ? "Trial: \(left) min left. Get a free key…" : "Get a free key…", #selector(openKeyPage), "")
-            menu.addItem(.separator())
-        }
-        add(menu, "Refresh", #selector(refreshNow), "r")
-        add(menu, "Settings…", #selector(openSettings), ",")
-        add(menu, "Open at login", #selector(toggleLogin), "").state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Odjezdy PID", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    @objc private func togglePanel() {
+        if panel?.isKeyWindow == true { closePanel() }
+        // The click on the item may already have closed the panel. Don't open it again.
+        // The key page can be behind the browser. Then this brings it to the front.
+        else if -closed.timeIntervalSinceNow > 0.3 { openPanel() }
     }
 
-    @discardableResult
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String) -> NSMenuItem {
-        let i = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
-        i.target = self
-        return i
+    private func closePanel() {
+        guard panel?.isVisible == true else { return }
+        closed = Date()
+        panel?.orderOut(nil)
     }
 
-    @objc private func refreshNow() { Task { await tick() } }
-
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
-            else { try SMAppService.mainApp.register() }
-        } catch {
-            NSApp.activate(ignoringOtherApps: true)
-            NSAlert(error: error).runModal()
-        }
-    }
-
-    @objc private func openKeyPage() {
-        model.keyPage = true
-        openSettings()
-    }
-
-    @objc func openSettings() {
-        if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
-            w.title = "Odjezdy PID"
-            w.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
-            w.titlebarAppearsTransparent = true
-            w.titleVisibility = .hidden
-            w.isReleasedWhenClosed = false
-            window = w
-        }
-        if let window, !window.isVisible {
+    private func openPanel() {
+        let p = panel ?? makePanel()
+        if !p.isVisible {
             model.tab = 0
-            place(window)
+            model.settingsOpen = model.watches.isEmpty   // stays open while a first stop is suggested
+            model.openAtLogin = SMAppService.mainApp.status == .enabled
+            place(p)
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        p.orderFrontRegardless()
+        p.makeKey()
         Task {
             await model.loadStops()
             await model.suggestStart()
         }
     }
 
+    private func makePanel() -> Panel {
+        let p = Panel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 560), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.title = "Odjezdy PID"
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.hidesOnDeactivate = false
+        p.isReleasedWhenClosed = false
+        p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        p.onEscape = { [weak self] in self?.closePanel() }
+        let view = NSHostingView(rootView: PanelView(model: model, close: { [weak self] in self?.closePanel() },
+                                                     resize: { [weak self] in self?.resize($0) }))
+        view.sizingOptions = []
+        p.contentView = view
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: p, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // The key page stays, because its steps are followed in the browser.
+                if let self, !self.model.keyPage { self.closePanel() }
+            }
+        }
+        panel = p
+        return p
+    }
+
     /// Right below the menu bar item, or in the top right corner when the menu bar has no room for the item.
-    private func place(_ w: NSWindow) {
+    private func place(_ p: NSWindow) {
         let item = item.button?.window?.frame ?? .zero
         let onItem = NSScreen.screens.first { $0.frame.intersects(item) && item.minY >= $0.visibleFrame.maxY - 2 }
         guard let area = (onItem ?? NSScreen.main)?.visibleFrame else { return }
-        let size = NSSize(width: 480, height: min(844, area.height - 16))
+        let size = NSSize(width: 480, height: min(p.frame.height, area.height - 16))
         let x = onItem == nil ? area.maxX : item.midX - size.width / 2
-        w.setFrame(NSRect(x: min(max(x, area.minX + 8), area.maxX - size.width - 8), y: area.maxY - size.height - 6,
+        p.setFrame(NSRect(x: min(max(x, area.minX + 8), area.maxX - size.width - 8), y: area.maxY - size.height - 6,
                           width: size.width, height: size.height), display: true)
     }
-}
 
-extension NSMenuItem {
-    static func sectionTitle(_ s: String) -> NSMenuItem {
-        let i = NSMenuItem(title: s, action: nil, keyEquivalent: "")
-        i.isEnabled = false
-        return i
-    }
-    static func departure(_ d: Departure, _ now: Date) -> NSMenuItem {
-        let p = NSMutableParagraphStyle()
-        p.tabStops = [50, 74, 124, 184].map { NSTextTab(textAlignment: .left, location: $0) }
-        let size = NSFont.menuFont(ofSize: 0).pointSize
-        let i = NSMenuItem()
-        i.attributedTitle = NSAttributedString(
-            string: "\(clock.string(from: d.leaves))\t\(d.icon)\t\(d.line)\t\(d.minutes(now)) min\t\(cleanDestination(d.trip.headsign)), \(d.status)",
-            attributes: [.paragraphStyle: p, .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)])
-        return i
+    /// Fits the panel to its content, as far as the screen allows. The top edge stays where it is.
+    private func resize(_ height: CGFloat) {
+        guard let p = panel, let area = (p.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let h = min(height.rounded(.up), area.height - 16), top = p.frame.maxY
+        guard h != p.frame.height else { return }
+        p.setFrame(NSRect(x: p.frame.minX, y: top - h, width: p.frame.width, height: h), display: true)
+        p.invalidateShadow()
     }
 }

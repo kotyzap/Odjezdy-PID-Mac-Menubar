@@ -31,9 +31,11 @@ You can watch two stops, for example when you can walk to either one. Choose
 number of departures. You can hide the stop names in the menu bar to save
 space. The first stop is always on the left.
 
-To change these later, click the departures in the menu bar and choose
-Settings. If you don't see them, the menu bar is full: open the app again
-and show fewer departures.
+Click the departures in the menu bar to see more of them. Settings open in the
+same panel. Escape or a click elsewhere closes it.
+
+If you don't see any departures in the menu bar, it is full: open the app
+again and show fewer departures.
 
 After an update, macOS may ask if the app can use its saved key. Choose
 "Always Allow".

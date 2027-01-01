@@ -10,7 +10,7 @@ The next departures from your Prague public transport stop, live in the Mac menu
 
 ![Three live tram departures in the Mac menu bar, with the website open below](Website/public/img/screenshot-en.png)
 
-- Shows up to three departures. The open menu lists more, with delays.
+- Shows up to three departures. Click them for a panel with more departures, delays and the settings.
 - Follows one stop or two, each with its own direction and lines.
 - Works for buses, trams, metro, trains, trolleybuses, ferries and the funicular.
 - Hides departures you can't catch any more. You set the limit.

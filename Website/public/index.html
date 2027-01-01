@@ -30,35 +30,37 @@
 </div>
 
 <div class="drop" id="drop">
-  <div id="menu">
-    <p class="dim" id="stop">Smíchovské nádraží</p>
-    <ul id="rows"></ul>
-    <hr>
-    <p>Refresh<kbd>⌘R</kbd></p>
-    <button id="open">Settings…<kbd>⌘,</kbd></button>
-    <p class="on">Open at login</p>
-    <hr>
-    <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
-  </div>
-  <div id="settings" role="dialog" aria-label="Odjezdy PID Menubar" tabindex="-1" hidden>
+  <div id="menu" role="dialog" aria-label="Odjezdy PID Menubar" tabindex="-1">
     <div class="head">
       <svg viewBox="0 0 200 108" aria-hidden="true"><path class="a" d="M22 122 80 64h24L210-42"/><path class="b" d="M32 90h46l50-50h82"/><path class="c" d="M210 92h-60L42-16"/><circle cx="104" cy="64" r="7.500"/><circle cx="128" cy="40" r="7.500"/></svg>
-      <button id="close" aria-label="Close settings"></button><i></i><i></i>
       <h2>Odjezdy PID Menubar</h2>
     </div>
     <div class="body">
-      <h3 id="chosen"></h3>
-      <div id="lines"></div>
-      <small>Click a line to hide or show it.</small>
-      <div id="choose"><h3>Choose another stop</h3>
-      <input id="search" type="search" placeholder="Stop name" aria-label="Stop name" autocomplete="off">
-      <div id="found"></div></div>
-      <hr>
+      <div id="board">
+        <h3 id="stop">Smíchovské nádraží</h3>
+        <ul id="rows"></ul>
+      </div>
+      <div id="settings" hidden>
+        <p class="tab" id="chosen"></p>
+        <div id="lines"></div>
+        <small>Click a line to hide or show it.</small>
+        <div id="choose"><h3>Choose another stop</h3>
+        <input id="search" type="search" placeholder="Stop name, such as Anděl" aria-label="Stop name" autocomplete="off">
+        <div id="found"></div></div>
+        <div id="options">
       <div class="row"><svg class="a" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.600"/></svg><p><b>Show departures as</b><small id="sample"></small></p><span class="seg"><button data-display="minutes">Minutes</button><button data-display="time">Time</button><button data-display="both">Both</button></span></div>
       <div class="row"><svg class="blue" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8.800" cy="2.400" r="1.200" fill="#fff"/><path d="M8.500 5.500 7.700 9.500l2.300 2 .6 3.300M7.700 9.500 6 14.800M8.500 5.500 5.700 7v2.300M8.500 5.500l1.700 2.300 2 .6"/></svg><p><b>Hide departures sooner than</b><small>So you only see the ones you can catch</small></p><output id="walk"></output><span class="step"><button data-set="walk" data-by="1" aria-label="Minutes: more">⌃</button><button data-set="walk" data-by="-1" aria-label="Minutes: fewer">⌃</button></span></div>
       <div class="row"><svg class="c" viewBox="-5 -5 26 26" aria-hidden="true"><rect x="1.500" y="3" width="13" height="10" rx="2"/><path d="M1.500 5.700h13"/></svg><p><b>Departures in the menu bar</b><small>Show fewer if your menu bar is full</small></p><output id="count"></output><span class="step"><button data-set="count" data-by="1" aria-label="Departures: more">⌃</button><button data-set="count" data-by="-1" aria-label="Departures: fewer">⌃</button></span></div>
+      <div class="row"><svg class="grey" viewBox="-5 -5 26 26" aria-hidden="true"><path d="M8 1.800v5.700M4.700 3.900a5.600 5.600 0 1 0 6.600 0"/></svg><p><b>Open at login</b><small>So your departures are there after a restart</small></p><button id="login" role="switch" aria-checked="true" aria-label="Open at login"></button></div>
+        <p class="foot"><span lang="cs">Ukázka nastavení z aplikace. Tady mění jen lištu na tomhle webu. V aplikaci vybereš i směr a přidáš svůj <a href="#key">klíč zdarma</a>.</span><span lang="en">A preview of the app's settings. Here they only change this website's menu bar. In the app you also pick a direction and add your <a href="#key">free key</a>.</span></p>
+        </div>
+      </div>
     </div>
-    <p class="foot"><span lang="cs">Ukázka nastavení z aplikace. Tady mění jen lištu na tomhle webu. V aplikaci vybereš i směr a přidáš svůj <a href="#key">klíč zdarma</a>.</span><span lang="en">A preview of the app's settings. Here they only change this website's menu bar. In the app you also pick a direction and add your <a href="#key">free key</a>.</span></p>
+    <div class="bar-bottom">
+      <button id="refresh"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.700 3.900M11.900 1.300v2.900H9"/></svg>Refresh<kbd>⌘R</kbd></button>
+      <button id="open" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><g class="gear"><circle cx="8" cy="8" r="2.200"/><path d="M8 1.500v2M8 12.500v2M1.500 8h2M12.500 8h2M3.400 3.400l1.400 1.400M11.200 11.200l1.400 1.400M3.400 12.600l1.400-1.400M11.200 4.800l1.400-1.400"/></g><path class="up" d="M3.500 10 8 5.500l4.500 4.500"/></svg>Settings<kbd>⌘,</kbd></button>
+      <button id="quit"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.800v5.700M4.700 3.900a5.600 5.600 0 1 0 6.600 0"/></svg>Quit<kbd>⌘Q</kbd></button>
+    </div>
   </div>
   <p class="note" id="note"><span lang="cs"></span><span lang="en"></span></p>
   <button id="near" hidden><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.700C5 11.500 3.200 9 3.200 6.500a4.800 4.800 0 0 1 9.600 0C12.800 9 11 11.500 8 14.700Z"/><circle cx="8" cy="6.400" r="1.600"/></svg><span lang="cs">Zkusit moji polohu</span><span lang="en">Try your location now</span></button>
@@ -95,8 +97,8 @@
     <h1><span lang="cs">Odjezdy máš v liště</span><span lang="en">Your next tram is in the menu bar</span></h1>
     <div>
     <p class="lead"><span lang="cs">Odjezdy PID ukazují na Macu tři nejbližší spoje z tvé zastávky. Živě, i se zpožděním.</span><span lang="en">Odjezdy PID shows the next three departures from your Prague stop on your Mac. Live, delays included.</span></p>
-    <a class="download" href="/Odjezdy-PID-1.6.zip" download><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.800v8.400M4.600 7 8 10.400 11.400 7M2.200 11.500v1.300a1.400 1.400 0 0 0 1.400 1.400h8.800a1.400 1.400 0 0 0 1.400-1.400v-1.300"/></svg><span lang="cs">Stáhnout pro Mac</span><span lang="en">Download for Mac</span></a>
-    <p class="small"><span lang="cs">Zdarma. Verze 1.6, 0,8 MB, macOS 13 nebo novější.<br>Neoficiální aplikace od 4xs.dev.</span><span lang="en">Free. Version 1.6, 0.8 MB, macOS 13 or newer.<br>Unofficial app by 4xs.dev.</span></p>
+    <a class="download" href="/Odjezdy-PID-1.7.zip" download><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.800v8.400M4.600 7 8 10.400 11.400 7M2.200 11.500v1.300a1.400 1.400 0 0 0 1.400 1.400h8.800a1.400 1.400 0 0 0 1.400-1.400v-1.300"/></svg><span lang="cs">Stáhnout pro Mac</span><span lang="en">Download for Mac</span></a>
+    <p class="small"><span lang="cs">Zdarma. Verze 1.7, 0,8 MB, macOS 13 nebo novější.<br>Neoficiální aplikace od 4xs.dev.</span><span lang="en">Free. Version 1.7, 0.8 MB, macOS 13 or newer.<br>Unofficial app by 4xs.dev.</span></p>
     </div>
   </div>
 </section>
@@ -140,7 +142,7 @@
     <li>
      <div>
       <h3><span lang="cs">Stáhni a rozbal</span><span lang="en">Download and unzip</span></h3>
-      <p><span lang="cs"><a href="/Odjezdy-PID-1.6.zip" download>Odjezdy-PID-1.6.zip</a> rozbalíš dvojklikem. Aplikaci přetáhni do složky Aplikace.</span><span lang="en">Double-click <a href="/Odjezdy-PID-1.6.zip" download>Odjezdy-PID-1.6.zip</a>, then drag the app to your Applications folder.</span></p>
+      <p><span lang="cs"><a href="/Odjezdy-PID-1.7.zip" download>Odjezdy-PID-1.7.zip</a> rozbalíš dvojklikem. Aplikaci přetáhni do složky Aplikace.</span><span lang="en">Double-click <a href="/Odjezdy-PID-1.7.zip" download>Odjezdy-PID-1.7.zip</a>, then drag the app to your Applications folder.</span></p>
      </div>
       <img src="/img/step-1.png" width="540" height="212" loading="lazy" alt="Finder window with the Odjezdy PID app and its README">
     </li>
@@ -163,14 +165,14 @@
       <h3><span lang="cs">Vyzkoušej ji a vyber zastávku</span><span lang="en">Try it and pick your stop</span></h3>
       <p><span lang="cs">Prvních 5 minut ukazuje živé odjezdy bez klíče a začne stanicí poblíž. Svou zastávku najdi podle názvu nebo čísla linky a vyber směr.</span><span lang="en">For the first 5 minutes it shows live departures without a key, starting with a station near you. Find your own stop by name or line number and pick a direction.</span></p>
      </div>
-      <img src="/img/step-4.png" width="480" height="642" loading="lazy" alt="Odjezdy PID settings during the live trial, with the directions from Smíchovské nádraží">
+      <img src="/img/step-4.png" width="480" height="664" loading="lazy" alt="Odjezdy PID during the live trial, with departures from Smíchovské nádraží and the stop search">
     </li>
     <li>
      <div>
       <h3><span lang="cs">Přidej svůj klíč zdarma</span><span lang="en">Add your own free key</span></h3>
       <p><span lang="cs">Živá data dává pražská platforma Golemio. Klikni na „Get a free key“ a aplikace tě provede. <a href="#key">Jak klíč získat</a></span><span lang="en">Live data comes from Golemio, Prague's data platform. Click “Get a free key” and the app shows you how. <a href="#key">How to get a key</a></span></p>
      </div>
-      <img src="/img/step-5.png" width="480" height="566" loading="lazy" alt="Odjezdy PID page with four steps to a free Golemio key and a field to paste it">
+      <img src="/img/step-5.png" width="480" height="556" loading="lazy" alt="Odjezdy PID page with four steps to a free Golemio key and a field to paste it">
     </li>
   </ol>
 </section>
@@ -198,11 +200,11 @@
       <summary><span lang="cs">Můžu sledovat dvě zastávky?</span><span lang="en">Can I follow two stops?</span></summary>
       <p><span lang="cs">Ano, druhou zastávku přidáš v Settings. Má vlastní směr, linky i počet odjezdů. V liště to pak vypadá třeba takhle:</span><span lang="en">Yes, add a second stop in Settings. It has its own direction, lines and number of departures. The menu bar then looks like this, for example:</span></p>
       <p class="bar">Malostranská 🚋 22 - 3 min&ensp;🚋 12 - 6 min │ Anděl 🚇 B - 12 min</p>
-      <img src="/img/two-stops.png" width="480" height="330" loading="lazy" alt="Odjezdy PID settings with two stops, Malostranská and Anděl">
+      <img src="/img/two-stops.png" width="480" height="624" loading="lazy" alt="Odjezdy PID panel with live departures from two stops, Malostranská and Anděl">
     </details>
     <details>
       <summary><span lang="cs">Proč nevidím spoj, který jede za dvě minuty?</span><span lang="en">Why is a departure in two minutes missing?</span></summary>
-      <p><span lang="cs">Aplikace skrývá v liště spoje, které už nestihneš. Limit jsou 3 minuty a změníš ho v Settings. V rozbalené nabídce jsou všechny.</span><span lang="en">The menu bar hides departures you can't catch. The limit is 3 minutes, and you can change it in Settings. The open menu lists them all.</span></p>
+      <p><span lang="cs">Aplikace skrývá v liště spoje, které už nestihneš. Limit jsou 3 minuty a změníš ho v Settings. Po kliknutí na lištu je uvidíš všechny.</span><span lang="en">The menu bar hides departures you can't catch. The limit is 3 minutes, and you can change it in Settings. Click the menu bar item to see them all.</span></p>
     </details>
     <details>
       <summary><span lang="cs">Kam aplikace posílá data?</span><span lang="en">Where does the app send data?</span></summary>

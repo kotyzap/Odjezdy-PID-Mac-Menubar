@@ -1,4 +1,4 @@
-// Odjezdy PID - settings window, styled like odjezdypid.4xs.dev. 4xs.dev
+// Odjezdy PID - the panel under the menu bar, styled like odjezdypid.4xs.dev. 4xs.dev
 import AppKit
 import SwiftUI
 
@@ -39,7 +39,7 @@ enum Style {
 
 // MARK: Parts
 
-/// Three metro lines crossing the top of the window.
+/// Three metro lines crossing the top of the panel.
 struct MetroMap: View {
     var body: some View {
         Canvas { ctx, size in
@@ -117,52 +117,164 @@ struct InputBox: ViewModifier {
     }
 }
 
-// MARK: Window
+// MARK: Panel
 
-struct SettingsView: View {
+private struct ContentHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+struct PanelView: View {
+    private static let header: CGFloat = 92, footer: CGFloat = 46
     private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     @ObservedObject var model: Model
+    let close: () -> Void
+    let resize: (CGFloat) -> Void
+    @State private var contentHeight: CGFloat = 0
     @State private var query = ""
     @State private var stop: StopGroup?
     @State private var keyText = ""
     @State private var keyError: String?
     @State private var checking = false
 
+    private var settingsShown: Bool { model.settingsOpen || model.watches.isEmpty }
+    private var searching: Bool { settingsShown && !model.keyPage && !query.isEmpty }
+
     var body: some View {
         VStack(spacing: 0) {
             Text("Odjezdy PID Menubar").font(Style.sign(30))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.horizontal, 20).padding(.bottom, 14)
-                .frame(height: 108)
+                .padding(.horizontal, 20).padding(.bottom, 12)
+                .frame(height: Self.header)
                 .background(MetroMap())
                 .background(Style.sky)
-            if model.keyPage { keyPage.padding(20) } else {
-            VStack(alignment: .leading, spacing: 16) {
-                if model.key == nil { trialBanner }
-                if !model.watches.isEmpty { stopTabs }
-                if let c = model.choice { current(c) }
-                searchSection
-                Divider()
-                options
-                if model.key != nil {
-                    HStack {
-                        Label("Golemio key saved", systemImage: "checkmark.circle.fill").foregroundStyle(Style.metroA)
-                        Spacer()
-                        Button("Change key") { model.keyPage = true }
-                    }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    content.padding(20)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(GeometryReader { Color.clear.preference(key: ContentHeight.self, value: $0.size.height) })
                 }
-                Text("Version \(version). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.\nStops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz).")
-                    .font(.caption).foregroundStyle(Style.soft)
+                .onPreferenceChange(ContentHeight.self) { contentHeight = $0 }
+                .onChange(of: model.settingsOpen) { open in
+                    // Only moves when the screen is too low for everything.
+                    if open { DispatchQueue.main.async { scroll.scrollTo("settings", anchor: .top) } }
+                }
             }
-            .padding(20)
-            }
+            footer
         }
+        // Search results change with each letter, so the panel keeps one height while they show.
+        .onChange(of: searching ? 540 : contentHeight) { if $0 > 0 { resize(Self.header + $0 + Self.footer) } }
         .foregroundStyle(Style.ink)
         .tint(Style.accent)
         .background(Style.paper)
-        .frame(width: 480)
-        .frame(minHeight: 720, idealHeight: 844, maxHeight: .infinity)
-        .ignoresSafeArea()
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Style.field.opacity(0.4)))
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.keyPage { keyPage } else {
+            VStack(alignment: .leading, spacing: 16) {
+                if model.key == nil { trialBanner }
+                if !searching && !model.watches.isEmpty { departures }
+                if settingsShown {
+                    if !searching && !model.watches.isEmpty { Divider().id("settings") }
+                    if !model.watches.isEmpty { stopTabs }
+                    if !searching, let c = model.choice { current(c) }
+                    searchSection
+                    if !searching {
+                        Divider()
+                        options
+                        if model.key != nil {
+                            HStack {
+                                Label("Golemio key saved", systemImage: "checkmark.circle.fill").foregroundStyle(Style.metroA)
+                                Spacer()
+                                Button("Change key") { model.keyPage = true }
+                            }
+                        }
+                        Text("Version \(version). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.\nStops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz).")
+                            .font(.caption).foregroundStyle(Style.soft)
+                    }
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 20) {
+            command("Refresh", "arrow.clockwise", "r") { Task { await model.refresh() } }
+            command("Settings", settingsShown && !model.keyPage ? "chevron.up" : "gearshape", ",") {
+                model.settingsOpen = model.keyPage || !model.settingsOpen
+                model.keyPage = false
+                query = ""
+            }
+            Spacer()
+            command("Quit", "power", "q") { NSApp.terminate(nil) }
+        }
+        .padding(.horizontal, 20)
+        .frame(height: Self.footer)
+        .background(Style.sky)
+    }
+
+    private func command(_ title: String, _ symbol: String, _ key: Character, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).frame(width: 16)
+                Text(title).fontWeight(.medium)
+                Text("⌘\(String(key).uppercased())").font(.caption).foregroundStyle(Style.soft)
+            }
+            .foregroundStyle(Style.accent)
+            .frame(maxHeight: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(KeyEquivalent(key))
+        .accessibilityLabel(title)
+    }
+
+    // MARK: Departures
+
+    private var departures: some View {
+        TimelineView(.periodic(from: .now, by: 10)) { t in
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(Array(model.watches.enumerated()), id: \.offset) { _, w in board(w.choice, t.date) }
+            }
+        }
+    }
+
+    /// Fewer rows with two stops, and with settings open, so that everything fits on most screens.
+    private var rows: Int {
+        let two = model.watches.count > 1
+        return settingsShown ? (two ? 3 : 5) : (two ? 5 : 8)
+    }
+
+    private func board(_ c: Choice, _ now: Date) -> some View {
+        let live = model.live[c.directionID] ?? Model.Live()
+        let list = upcoming(live.departures, choice: c, now: now).prefix(rows)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(c.stop).font(Style.sign(20)).lineLimit(1).layoutPriority(1)
+                Text("→ \(c.destinations)").font(Style.sign(15)).foregroundStyle(Style.soft).lineLimit(1).help(c.destinations)
+            }
+            if let e = live.error { Text("⚠️ \(e.text)").foregroundStyle(Style.metroC) }
+            ForEach(Array(list.enumerated()), id: \.offset) { _, d in departure(d, c, now) }
+            if list.isEmpty && live.error == nil && (model.key != nil || model.onTrial) {
+                Text(live.lastSuccess == nil ? "Loading departures…" : "Nothing in the next 6 hours").foregroundStyle(Style.soft)
+            }
+        }
+    }
+
+    private func departure(_ d: Departure, _ c: Choice, _ now: Date) -> some View {
+        let to = cleanDestination(d.trip.headsign), late = d.delay.is_available && (d.delay.minutes ?? 0) > 0
+        return HStack(spacing: 8) {
+            Text(d.icon).font(.title3).frame(width: 24)
+            Badge(name: d.line, type: d.type)
+            Text(to).lineLimit(1).help(to)
+            Spacer(minLength: 0)
+            Text(d.status).font(.caption).lineLimit(1).fixedSize()
+                .foregroundStyle(late ? Style.metroC : d.delay.is_available ? Style.metroA : Style.soft)
+            Text(clock.string(from: d.leaves)).monospacedDigit().foregroundStyle(Style.soft).frame(width: 42, alignment: .trailing)
+            Text("\(d.minutes(now)) min").font(Style.sign(17)).monospacedDigit().lineLimit(1).frame(width: 62, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Key
@@ -191,6 +303,11 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             Button { model.keyPage = false; keyError = nil } label: { Label("Back to departures", systemImage: "chevron.left") }
                 .buttonStyle(.plain).foregroundStyle(Style.accent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .trailing) {
+                    Button(action: close) { Image(systemName: "xmark").padding(4).contentShape(Rectangle()) }
+                        .buttonStyle(.plain).foregroundStyle(Style.soft).help("Close").accessibilityLabel("Close")
+                }
             Text(model.key == nil ? "Get your free Golemio key" : "Change your Golemio key").font(Style.sign(24)).padding(.top, 14)
             if let c = model.watches.first?.choice, model.key == nil, !model.onTrial {
                 Text("Your 5-minute trial has ended. Add a free key to keep \(c.stop) in your menu bar.")
@@ -286,9 +403,7 @@ struct SettingsView: View {
             if c.lines.count > 1 {
                 badges(c.lines) { line in
                     let on = !c.hidden.contains(line)
-                    Button {
-                        if on { model.watches[model.tab].choice.hidden.append(line) } else { model.watches[model.tab].choice.hidden.removeAll { $0 == line } }
-                    } label: { Badge(name: line, type: c.lineTypes?[line] ?? c.type, on: on) }
+                    Button { model.toggle(line: line) } label: { Badge(name: line, type: c.lineTypes?[line] ?? c.type, on: on) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Line \(line)").accessibilityValue(on ? "shown" : "hidden")
                         .help(on ? "Hide line \(line)" : "Show line \(line)")
@@ -329,15 +444,11 @@ struct SettingsView: View {
             } else if model.groups.isEmpty {
                 HStack { ProgressView().controlSize(.small); Text("Downloading the stop list…") }
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if let stop { directionRows(stop) }
-                    else if query.isEmpty { suggestion }
-                    else { results }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let stop { directionRows(stop) }
+                else if query.isEmpty { suggestion }
+                else { results }
             }
-            .frame(maxHeight: .infinity)
         }
     }
 
@@ -393,7 +504,7 @@ struct SettingsView: View {
         ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
             let newStop = i == 0 || hits[i - 1].stop.stops[0].id != h.stop.stops[0].id
             let on = model.choice?.directionID == h.direction.id
-            Button { model.pick(h.stop, h.direction, only: h.line) } label: {
+            Button { model.pick(h.stop, h.direction, only: h.line); query = "" } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Rail(color: Style.line(h.line, h.type), up: i > 0, down: i < hits.count - 1, filled: on, stop: newStop)
                     VStack(alignment: .leading, spacing: 2) {
@@ -416,7 +527,7 @@ struct SettingsView: View {
     private func directionRows(_ g: StopGroup) -> some View {
         ForEach(g.directions) { d in
             let on = model.choice?.directionID == d.id
-            Button { if !on { model.pick(g, d) } } label: {
+            Button { if !on { model.pick(g, d) }; query = "" } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Text(icon(forType: d.type)).font(.title2)
                     VStack(alignment: .leading, spacing: 6) {
@@ -462,6 +573,9 @@ struct SettingsView: View {
                         Toggle("Stop names in the menu bar", isOn: $model.showNames).toggleStyle(.switch).labelsHidden()
                     }
                 }
+            }
+            row("power", Style.soft, "Open at login", "So your departures are there after a restart") {
+                Toggle("Open at login", isOn: Binding(get: { model.openAtLogin }, set: { _ in model.toggleLogin() })).toggleStyle(.switch).labelsHidden()
             }
         }
     }

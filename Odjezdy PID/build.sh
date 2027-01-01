@@ -3,7 +3,7 @@
 # ./build.sh test   runs the tests; add a path to stops.json for the stop list checks
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=1.6
+VERSION=1.7
 NAME="Odjezdy PID"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

@@ -19,7 +19,7 @@ function labels() {
 }
 labels();
 
-// The menu starts with a station where metro, trams, buses and trains meet. Until the live data arrives
+// The panel starts with a station where metro, trams, buses and trains meet. Until the live data arrives
 // it shows made-up departures that count down. Same text format as the app.
 const icons = { 0: '🚋', 1: '🚇', 2: '🚆', 4: '⛴️', 7: '🚞', 11: '🚎' };
 const station = { name: 'Smíchovské nádraží' };
@@ -32,6 +32,7 @@ const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digi
 // The same settings as in the app. They change only this demo.
 const set = { display: 'minutes', walk: 3, count: 3, hidden: new Set(['12', '118', 'S7']) };
 const range = { walk: [0, 30], count: [1, 3] };
+const badge = (el, line, type) => { el.textContent = line; el.className = `badge t${type}${type === 1 ? line : ''}`; return el; };
 // How many departures fit beside the notch or on a phone.
 function fit() {
   const w = $('.screen').clientWidth;
@@ -62,7 +63,7 @@ function draw() {
     ? live.list.map(d => ({ ...d, min: Math.round((new Date(d.leaves) - now) / 60000) }))
     : sample.map(([type, line, to, min, late]) => ({ type, line, to, late, min: (((min - passed) % 30) + 30) % 30 }))
   ).filter(d => !set.hidden.has(d.line)).sort((a, b) => a.min - b.min);
-  const list = all.filter(d => d.min >= 0).slice(0, 6);
+  const list = all.filter(d => d.min >= 0).slice(0, !$('#settings').hidden || innerHeight < 800 ? 5 : 8);
   const soon = mixed(all.filter(d => d.min >= set.walk), fit());
   $('#stop').textContent = (live ?? station).name;
   // Both texts take up the same place, so nothing moves when they switch every 5 seconds.
@@ -83,11 +84,14 @@ function draw() {
     const li = document.createElement('li');
     const status = d.late === null ? 'timetable' : d.late > 0 ? `+${d.late} min late` : 'on time';
     const to = d.to.replace(/^Praha,/, '').replace(/,(?=\S)/g, ', ');
-    for (const t of [time.format(now + d.min * 60000), `${icons[d.type] ?? '🚌'} ${d.line}`, `${d.min} min`, `${to}, ${status}`]) {
+    for (const t of [icons[d.type] ?? '🚌', d.line, to, status, time.format(now + d.min * 60000), `${d.min} min`]) {
       const s = document.createElement('span');
       s.textContent = t;
       li.append(s);
     }
+    badge(li.children[1], d.line, d.type);
+    li.children[2].title = to;
+    li.children[3].className = d.late === null ? '' : d.late > 0 ? 'late' : 'ok';
     return li;
   }));
 }
@@ -105,16 +109,14 @@ async function load(node) {
   return r.json();
 }
 
-// The settings window
+// The settings, which unfold below the departures
 function setStation(next) { live = next; touched = false; preselect(next.list); draw(); lines(); describe(); }
 function lines() {
-  $('#chosen').textContent = (live ?? station).name;
+  $('#chosen').textContent = `1. ${(live ?? station).name}`;
   $('#choose').hidden = !live;
   const all = new Map([...(live?.list ?? sample.map(([type, line]) => ({ type, line })))].map(d => [d.line, d.type]));
   $('#lines').replaceChildren(...[...all].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]) || a[0].localeCompare(b[0], 'cs', { numeric: true })).map(([line, type]) => {
-    const b = document.createElement('button');
-    b.textContent = line;
-    b.className = `t${type}${type === 1 ? line : ''}`;
+    const b = badge(document.createElement('button'), line, type);
     b.ariaPressed = !set.hidden.has(line);
     b.onclick = () => {
       touched = true;
@@ -135,6 +137,7 @@ function options() {
 }
 for (const b of document.querySelectorAll('[data-display]')) b.onclick = () => { set.display = b.dataset.display; options(); };
 for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { set[b.dataset.set] = (b.dataset.set === 'count' ? fit() : set.walk) + +b.dataset.by; options(); };
+$('#login').onclick = () => { $('#login').ariaChecked = $('#login').ariaChecked !== 'true'; };
 addEventListener('resize', options);
 
 let stops;   // every PID stop: [name, lat, lon, node]
@@ -143,6 +146,7 @@ const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 $('#search').oninput = async () => {
   const q = plain($('#search').value.trim()), list = q.length < 2 ? [] : await allStops();
   if (q !== plain($('#search').value.trim())) return;   // typed on meanwhile
+  menu.classList.toggle('searching', !!q);
   const hits = list.filter(s => plain(s[0]).includes(q)).sort((a, b) => plain(b[0]).startsWith(q) - plain(a[0]).startsWith(q) || a[0].length - b[0].length).slice(0, 5);
   $('#found').replaceChildren(...hits.map(([name, , , node]) => {
     const b = document.createElement('button');
@@ -152,6 +156,7 @@ $('#search').oninput = async () => {
         setStation({ node, name, list: await load(node) });
         $('#search').value = '';
         $('#found').replaceChildren();
+        menu.classList.remove('searching');
       } catch { b.textContent = `${name}: no live data now`; }
     };
     return b;
@@ -208,13 +213,20 @@ $('#near').onclick = async () => {
 const item = $('#item'), menu = $('#drop'), page = $('.page');
 const show = (open, settings = false) => {
   menu.hidden = !open;
-  item.ariaExpanded = open && !settings;
+  item.ariaExpanded = open;
   $('#settings').hidden = !settings;
-  for (const id of ['menu', 'note']) $('#' + id).hidden = settings;
+  $('#note').hidden = settings;
+  $('#open').ariaExpanded = settings;
   menu.classList.toggle('settings', settings);
+  menu.classList.remove('searching');
+  $('#search').value = '';
+  $('#found').replaceChildren();
+  draw();
+  $('.body').scrollTop = settings ? $('#settings').offsetTop - $('.body').offsetTop : 0;   // only moves when the screen is too low for everything
 };
-$('#open').onclick = () => { show(true, true); $('#settings').focus({ preventScroll: true }); };
-$('#close').onclick = () => { show(false); item.focus({ preventScroll: true }); };
+$('#open').onclick = () => show(true, $('#settings').hidden);
+$('#refresh').onclick = refresh;
+$('#quit').onclick = () => { show(false); item.focus({ preventScroll: true }); };
 $('#settings').onclick = e => { if (e.target.closest('a')) show(false); };
 addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
 
@@ -225,7 +237,7 @@ framed.onchange = place;
 place();
 item.onclick = () => {
   const away = !framed.matches && scrollY > 100;
-  show(away || menu.hidden || !$('#settings').hidden);
+  show(away || menu.hidden);
   if (away) scrollTo(0, 0);
 };
 let aside = false;   // closed by scrolling, so it comes back at the top
