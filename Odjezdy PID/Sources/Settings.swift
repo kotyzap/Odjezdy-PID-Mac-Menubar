@@ -174,7 +174,7 @@ struct PanelView: View {
     @ViewBuilder private var content: some View {
         if model.keyPage { keyPage } else {
             VStack(alignment: .leading, spacing: 16) {
-                if model.key == nil { trialBanner }
+                if model.keyRefused { refusedBanner } else if model.key == nil { trialBanner }
                 if !searching && !model.watches.isEmpty { departures }
                 if settingsShown {
                     if !searching && !model.watches.isEmpty { Divider().id("settings") }
@@ -279,6 +279,24 @@ struct PanelView: View {
 
     // MARK: Key
 
+    /// macOS can ask about the saved key after an update. This shows when the answer was no.
+    private var refusedBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your saved key is locked").font(Style.sign(18))
+                Text("macOS didn't let the app read it. Try again and choose “Always Allow”.").font(.caption)
+            }
+            HStack(spacing: 12) {
+                Button("Try again") { model.reloadKey() }.buttonStyle(.borderedProminent)
+                Button("Use another key") { model.keyPage = true }
+            }
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Style.sky, in: RoundedRectangle(cornerRadius: 10))
+    }
+
     /// Counts the trial down, then says why a key is needed.
     private var trialBanner: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -309,7 +327,7 @@ struct PanelView: View {
                         .buttonStyle(.plain).foregroundStyle(Style.soft).help("Close").accessibilityLabel("Close")
                 }
             Text(model.key == nil ? "Get your free Golemio key" : "Change your Golemio key").font(Style.sign(24)).padding(.top, 14)
-            if let c = model.watches.first?.choice, model.key == nil, !model.onTrial {
+            if let c = model.watches.first?.choice, model.key == nil, !model.keyRefused, !model.onTrial {
                 Text("Your 5-minute trial has ended. Add a free key to keep \(c.stop) in your menu bar.")
                     .fontWeight(.medium).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
@@ -527,7 +545,7 @@ struct PanelView: View {
     private func directionRows(_ g: StopGroup) -> some View {
         ForEach(g.directions) { d in
             let on = model.choice?.directionID == d.id
-            Button { if !on { model.pick(g, d) }; query = "" } label: {
+            Button { model.pick(g, d); query = "" } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Text(icon(forType: d.type)).font(.title2)
                     VStack(alignment: .leading, spacing: 6) {

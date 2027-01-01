@@ -28,6 +28,9 @@ func title(_ n: Int = 3) -> String { join(upcoming(list, choice: c, now: now), n
 check("title uses predicted time, hides under 3 min", title() == "🚌 136 - 8 min    🚋 22 - 10 min    🚇 A - 12 min", title())
 let times = join(upcoming(list, choice: c, now: now), now) { $0.time }
 check("as times, with the delay", times == "🚌 136 - 07:46    🚋 22 - 07:48    🚇 A - 07:50", times)
+check("minutes round down", join(upcoming(list, choice: c, now: now + 31), now + 31) == "🚌 136 - 7 min    🚋 22 - 9 min    🚇 A - 11 min", join(upcoming(list, choice: c, now: now + 31), now + 31))
+check("2 min 59 s left is too soon", !join(upcoming(list, choice: c, now: now + 301), now + 301).contains("136"))
+check("gone after leaving", upcoming(list, choice: c, now: now + 481).first?.line == "22")
 check("count", title(1) == "🚌 136 - 8 min", title(1))
 c.hidden = ["136", "22", "A"]
 check("hidden lines; over an hour shows clock", title() == "🚎 58 - 09:00", title())
@@ -47,6 +50,12 @@ check("1.4 stop and settings carry over", Watch.load(suite) == [Watch(choice: c,
 let two = [Watch(choice: c, walk: 3, count: 2), Watch(choice: c, walk: 7, count: 1)]
 Watch.save(two, suite)
 check("two stops are saved", Watch.load(suite) == two)
+suite.set(Data(#"[{"choice":{"stop":"S","directionID":"1","gtfsIds":["U1Z1P"]},"new":1}]"#.utf8), forKey: "watches")
+check("a stop with missing settings still loads", Watch.load(suite).first.map { $0.choice.stop == "S" && $0.walk == 3 && $0.count == 3 && $0.choice.hidden.isEmpty } == true)
+let p = Platform(id: "1/2", platform: "B", gtfsIds: ["U1Z2P_260101"], lines: [Line(name: "1", type: "bus", direction: "Praha,X", isNight: nil), Line(name: "2", type: "bus", direction: "Y", isNight: nil)])
+let saved = Choice(stop: "S", directionID: "1/2", destinations: "Old", gtfsIds: ["U1Z2P"], lines: ["1"], type: "bus", hidden: ["1"])
+let now2 = StopGroup(name: "S", municipality: nil, node: 1, stops: [p]).updated(saved)
+check("a saved stop gets new ids and lines, and keeps hidden ones", now2.gtfsIds == ["U1Z2P_260101"] && now2.lines == ["1", "2"] && now2.hidden == ["1"] && now2.destinations == "Y", now2)
 suite.removePersistentDomain(forName: "odjezdy-pid-tests")
 check("short names", shortName("Anděl") == "Anděl" && shortName("Nádraží Holešovice") == "Nádraží Ho…", shortName("Nádraží Holešovice"))
 check("status", list[1].status == "+5 min late" && list[0].status == "timetable")

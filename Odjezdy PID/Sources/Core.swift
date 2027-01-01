@@ -79,6 +79,15 @@ extension StopGroup {
         return on.isEmpty ? nil : label(s, on)
     }
 
+    /// The same choice with the lines and ids that the platform has now. They can change after it was saved.
+    func updated(_ c: Choice) -> Choice {
+        guard let d = directions.first(where: { $0.id == c.directionID }) else { return c }
+        var c = c
+        c.gtfsIds = d.gtfsIds; c.lines = d.lines; c.type = d.type; c.lineTypes = d.types
+        c.destinations = destinations(for: c) ?? c.destinations
+        return c
+    }
+
     private func label(_ stop: Platform, _ lines: [Line]) -> String {
         // Name the daytime destinations; most lines first, otherwise in timetable order.
         let day = lines.filter { $0.isNight != true }
@@ -198,7 +207,8 @@ struct Departure: Decodable {
 
     var line: String { route.short_name ?? "" }
     var leaves: Date { departure_timestamp.predicted ?? departure_timestamp.scheduled }
-    func minutes(_ now: Date) -> Int { Int((leaves.timeIntervalSince(now) / 60).rounded()) }
+    /// Whole minutes left, rounded down, so that nobody arrives late.
+    func minutes(_ now: Date) -> Int { Int((leaves.timeIntervalSince(now) / 60).rounded(.down)) }
 
     var icon: String {
         [0: "🚋", 1: "🚇", 2: "🚆", 4: "⛴️", 7: "🚞", 11: "🚎"][route.type] ?? "🚌"
@@ -222,6 +232,30 @@ struct Choice: Codable, Equatable {
     var type: String
     var lineTypes: [String: String]?   // missing in choices saved by version 1.1
     var hidden: [String] = []
+}
+
+// Settings that a saved stop doesn't have yet get their default, so a new version never loses the stop.
+extension Choice {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        stop = try c.decode(String.self, forKey: .stop)
+        directionID = try c.decode(String.self, forKey: .directionID)
+        gtfsIds = try c.decode([String].self, forKey: .gtfsIds)
+        destinations = try c.decodeIfPresent(String.self, forKey: .destinations) ?? ""
+        lines = try c.decodeIfPresent([String].self, forKey: .lines) ?? []
+        type = try c.decodeIfPresent(String.self, forKey: .type) ?? "bus"
+        lineTypes = try c.decodeIfPresent([String: String].self, forKey: .lineTypes)
+        hidden = try c.decodeIfPresent([String].self, forKey: .hidden) ?? []
+    }
+}
+
+extension Watch {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        choice = try c.decode(Choice.self, forKey: .choice)
+        walk = try c.decodeIfPresent(Int.self, forKey: .walk) ?? 3
+        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 3
+    }
 }
 
 /// A stop to watch, with its own settings.

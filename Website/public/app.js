@@ -60,8 +60,8 @@ function draw() {
   $('#clock').textContent = time.format(now);
   // Each made-up departure comes round again after 30 minutes, so the demo never runs out.
   const all = (live
-    ? live.list.map(d => ({ ...d, min: Math.round((new Date(d.leaves) - now) / 60000) }))
-    : sample.map(([type, line, to, min, late]) => ({ type, line, to, late, min: (((min - passed) % 30) + 30) % 30 }))
+    ? live.list.map(d => ({ ...d, at: new Date(d.leaves), min: Math.floor((new Date(d.leaves) - now) / 60000) }))
+    : sample.map(([type, line, to, min, late]) => ({ type, line, to, late, min: (((min - passed) % 30) + 30) % 30 })).map(d => ({ ...d, at: now + d.min * 60000 }))
   ).filter(d => !set.hidden.has(d.line)).sort((a, b) => a.min - b.min);
   const list = all.filter(d => d.min >= 0).slice(0, !$('#settings').hidden || innerHeight < 800 ? 5 : 8);
   const soon = mixed(all.filter(d => d.min >= set.walk), fit());
@@ -70,7 +70,7 @@ function draw() {
   const clock = set.display === 'time' || set.display === 'both' && Math.floor((now - start) / 5000) % 2;
   $('#title').replaceChildren(...(soon.length ? soon : [null]).map(d => {
     const s = document.createElement('span');
-    const texts = d ? [`${d.min} min`, time.format(now + d.min * 60000)].map(t => `${icons[d.type] ?? '🚌'} ${d.line} - ${t}`) : ['🚌 –'];
+    const texts = d ? [`${d.min} min`, time.format(d.at)].map(t => `${icons[d.type] ?? '🚌'} ${d.line} - ${t}`) : ['🚌 –'];
     for (const [i, t] of texts.entries()) {
       if (d && set.display !== 'both' && i !== +clock) continue;
       const b = document.createElement('span');
@@ -84,7 +84,7 @@ function draw() {
     const li = document.createElement('li');
     const status = d.late === null ? 'timetable' : d.late > 0 ? `+${d.late} min late` : 'on time';
     const to = d.to.replace(/^Praha,/, '').replace(/,(?=\S)/g, ', ');
-    for (const t of [icons[d.type] ?? '🚌', d.line, to, status, time.format(now + d.min * 60000), `${d.min} min`]) {
+    for (const t of [icons[d.type] ?? '🚌', d.line, to, status, time.format(d.at), `${d.min} min`]) {
       const s = document.createElement('span');
       s.textContent = t;
       li.append(s);

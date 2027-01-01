@@ -38,7 +38,7 @@ If you don't see any departures in the menu bar, it is full: open the app
 again and show fewer departures.
 
 After an update, macOS may ask if the app can use its saved key. Choose
-"Always Allow".
+"Always Allow". If you clicked "Deny", click the menu bar item and "Try again".
 
 
 PRIVACY

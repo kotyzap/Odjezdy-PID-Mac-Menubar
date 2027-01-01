@@ -12,12 +12,14 @@ enum KeyStore {
         kSecAttrService as String: "dev.4xs.prague-departures",
         kSecAttrAccount as String: "golemio-api-key",
     ]
-    static func load() -> String? {
+    /// No key when none is saved. Refused when there may be one, but macOS or the person didn't let the app read it.
+    static func load() -> (key: String?, refused: Bool) {
         var q = query
         q[kSecReturnData as String] = true
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
-        return String(data: d, encoding: .utf8)
+        let s = SecItemCopyMatching(q as CFDictionary, &out)
+        guard s == errSecSuccess, let d = out as? Data else { return (nil, s != errSecItemNotFound) }
+        return (String(data: d, encoding: .utf8), false)
     }
     static func save(_ key: String) -> Bool {
         let data = [kSecValueData as String: Data(key.utf8)]
@@ -34,6 +36,7 @@ enum KeyStore {
 @MainActor
 final class Model: ObservableObject {
     @Published var key: String?
+    @Published var keyRefused = false
     @Published var watches: [Watch] { didSet { Watch.save(watches, .standard); onChange?() } }
     /// Settings are folded under the departures until someone opens them.
     @Published var settingsOpen = false
@@ -49,7 +52,7 @@ final class Model: ObservableObject {
     @Published var start: Start?
     @Published var keyPage = false
     @Published var trialStart: Date? { didSet { UserDefaults.standard.set(trialStart, forKey: "trialStart") } }
-    var onTrial: Bool { key == nil && Trial.left(since: trialStart) > 0 }
+    var onTrial: Bool { key == nil && !keyRefused && Trial.left(since: trialStart) > 0 }
     @Published var loadingStops = false
 
     struct Live {
@@ -66,15 +69,25 @@ final class Model: ObservableObject {
         showNames = d.object(forKey: "showNames") as? Bool ?? true
         watches = Watch.load(d)
         trialStart = d.object(forKey: "trialStart") as? Date
-        key = KeyStore.load()
-        keyPage = key == nil && !onTrial
+        (key, keyRefused) = KeyStore.load()
+        keyPage = key == nil && !keyRefused && !onTrial
+    }
+
+    /// Asks the Keychain again after it refused.
+    func reloadKey() {
+        (key, keyRefused) = KeyStore.load()
+        keyPage = key == nil && !keyRefused && !onTrial
+        onChange?()
+        Task { await refresh() }
     }
 
     /// With `only`, the platform's other lines start unticked.
     func pick(_ stop: StopGroup, _ d: Direction, only: String? = nil) {
+        // Choosing the same direction again keeps its hidden lines.
+        let hidden = choice.flatMap { $0.directionID == d.id ? $0.hidden : nil } ?? []
         let c = Choice(stop: stop.name, directionID: d.id, destinations: d.destinations,
                         gtfsIds: d.gtfsIds, lines: d.lines, type: d.type, lineTypes: d.types,
-                        hidden: only == nil ? [] : d.lines.filter { $0 != only })
+                        hidden: only == nil ? hidden : d.lines.filter { $0 != only })
         if watches.indices.contains(tab) {
             watches[tab].choice = c
         } else if watches.isEmpty {
@@ -85,7 +98,7 @@ final class Model: ObservableObject {
             first.count = min(first.count, 2)
             watches = [first, Watch(choice: c, walk: first.walk, count: 1)]
         }
-        nameDestinations()
+        updateChoices()
         Task { await refresh(c) }
     }
 
@@ -93,15 +106,15 @@ final class Model: ObservableObject {
         guard watches.indices.contains(tab) else { return }
         if watches[tab].choice.hidden.contains(line) { watches[tab].choice.hidden.removeAll { $0 == line } }
         else { watches[tab].choice.hidden.append(line) }
-        nameDestinations()
+        updateChoices()
     }
 
-    /// Keeps each heading to where the lines that are switched on go.
-    private func nameDestinations() {
+    /// Keeps each stop's lines and ids current, and its heading to where the lines that are switched on go.
+    private func updateChoices() {
         for i in watches.indices {
             let c = watches[i].choice
-            if let to = groups.first(where: { $0.stops.contains { $0.id == c.directionID } })?.destinations(for: c), to != c.destinations {
-                watches[i].choice.destinations = to
+            if let new = groups.first(where: { $0.stops.contains { $0.id == c.directionID } })?.updated(c), new != c {
+                watches[i].choice = new
             }
         }
     }
@@ -163,6 +176,7 @@ final class Model: ObservableObject {
         catch { return (error as? FetchError ?? .offline).text }
         guard KeyStore.save(k) else { return "The Keychain refused to save the key" }
         key = k
+        keyRefused = false
         keyPage = false
         await refresh()
         return nil
@@ -176,7 +190,7 @@ final class Model: ObservableObject {
     func loadStops() async {
         guard !loadingStops else { return }
         loadingStops = true; stopsError = nil
-        defer { loadingStops = false; nameDestinations() }
+        defer { loadingStops = false; updateChoices() }
         let file = Self.cache
         let age = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
             .contentModificationDate.map { -$0.timeIntervalSinceNow }
@@ -240,6 +254,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in Task { @MainActor in await self?.tick() } }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
+        // The minutes count down between the downloads too.
+        let redraw = Timer(timeInterval: 10, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.showTitle() } }
+        redraw.tolerance = 1
+        RunLoop.main.add(redraw, forMode: .common)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
         }
@@ -291,6 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var title: NSAttributedString {
         func plain(_ s: String) -> NSAttributedString { NSAttributedString(string: s, attributes: [.font: NSFont.menuBarFont(ofSize: 0)]) }
         let failed = model.live.values.contains { $0.error != nil }
+        if model.keyRefused { return plain("🚌 key locked") }
         if model.key == nil && (!model.onTrial || (model.trialStart == nil && failed)) { return plain("🚌 add key") }
         if model.watches.isEmpty { return plain("🚌 choose stop") }
         let out = NSMutableAttributedString()

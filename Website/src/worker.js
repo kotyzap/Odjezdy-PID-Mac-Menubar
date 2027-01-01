@@ -1,3 +1,4 @@
+import { DurableObject } from 'cloudflare:workers';
 import hubs from './hubs.json';
 
 // GET /api/departures?stop=<PID node number>: the next live departures as small JSON, for the page.
@@ -17,19 +18,39 @@ function start(cf) {
   return { node: 458, name: 'Smíchovské nádraží', guess: false };
 }
 
+// Counts for the whole world in one place, so that requests sent at once or from several countries can't get past a limit.
+export class Limits extends DurableObject {
+  recent = [];
+
+  // Takes one from the day's limit for this name, and from the limit per 10 s when there is one.
+  async take(name, limit, per10s = Infinity) {
+    const { storage } = this.ctx, now = Date.now(), day = 86_400_000;
+    if (await storage.getAlarm() === null) await storage.setAlarm((Math.floor(now / day) + 1) * day);
+    // No await from here on, so no other request can come in between.
+    this.recent = this.recent.filter(t => t > now - 10_000);
+    const used = storage.kv.get(name) ?? 0;
+    if (used >= limit || this.recent.length >= per10s) return false;
+    storage.kv.put(name, used + 1);
+    if (per10s < Infinity) this.recent.push(now);
+    return true;
+  }
+
+  // At midnight UTC every count is deleted.
+  async alarm() { await this.ctx.storage.deleteAll(); }
+}
+const limits = env => env.LIMITS.get(env.LIMITS.idFromName('all'), { locationHint: 'eeur' });
+
 // A visitor's network gets this many answers a day, so the Worker can't replace a Golemio key for good.
-// The count sits in Cloudflare's cache under a scrambled address and is gone within a day.
+// The count is kept under a scrambled address.
 const daily = { page: 300, trial: 60 };
+// Golemio allows 20 requests per 8 s for each key. Another app uses the same key, so the Worker takes at most about half.
+const golemio = { day: 5000, per10s: 12 };
 async function spend(kind, request, env) {
   const ip = request.headers.get('CF-Connecting-IP') ?? '';
   const network = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
   const text = [kind, network, new Date().toISOString().slice(0, 10), env.GOLEMIO_KEY].join('|');
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const key = `https://odjezdypid.4xs.dev/count/${hash}`;
-  const used = Number(await (await caches.default.match(key))?.text() ?? 0);
-  if (used >= daily[kind]) return false;
-  await caches.default.put(key, new Response(String(used + 1), { headers: { 'Cache-Control': 'public, max-age=86400' } }));
-  return true;
+  return limits(env).take(hash, daily[kind]);
 }
 
 // Cloudflare tells browsers to keep an answer with a max-age for 4 hours, so they get no-store.
@@ -40,9 +61,7 @@ async function board(query, env, ctx) {
   const cacheKey = `https://odjezdypid.4xs.dev/board?${query}`;
   const hit = await caches.default.match(cacheKey);
   if (hit) return fresh(await hit.text());
-  // Pavel's own app uses the same key, so the Worker takes at most half of its limit.
-  const { success } = await env.LIMIT.limit({ key: 'golemio' });
-  if (!success) return new Response('Busy', { status: 429 });
+  if (!await limits(env).take('golemio', golemio.day, golemio.per10s)) return new Response('Busy', { status: 429 });
   const r = await fetch(`https://api.golemio.cz/v2/pid/departureboards?${query}`, { headers: { 'X-Access-Token': env.GOLEMIO_KEY } });
   if (r.status === 404) return new Response('Unknown stop', { status: 404 });
   if (!r.ok) return new Response('Golemio error', { status: 502 });
