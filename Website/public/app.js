@@ -83,7 +83,7 @@ function draw() {
     const li = document.createElement('li');
     const status = d.late === null ? 'timetable' : d.late > 0 ? `+${d.late} min late` : 'on time';
     const to = d.to.replace(/^Praha,/, '').replace(/,(?=\S)/g, ', ');
-    for (const t of [time.format(now + d.min * 60000), d.line, `${d.min} min`, `${to}, ${status}`]) {
+    for (const t of [time.format(now + d.min * 60000), `${icons[d.type] ?? '🚌'} ${d.line}`, `${d.min} min`, `${to}, ${status}`]) {
       const s = document.createElement('span');
       s.textContent = t;
       li.append(s);

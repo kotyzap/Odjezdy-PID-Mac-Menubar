@@ -74,7 +74,7 @@ h1 { font-size: clamp(52px, 8cqw, 104px); line-height: .94; letter-spacing: -.02
 #menu p, #menu li, #menu button { display: flex; padding: 5px 12px 5px 24px; border-radius: 7px; }
 #menu ul { margin: 0; padding: 0; list-style: none; }
 #menu li { font-variant-numeric: tabular-nums; white-space: nowrap; }
-#menu li span { flex: 0 0 48px; } #menu li span:nth-child(2) { flex-basis: 34px; } #menu li span:nth-child(3) { flex-basis: 58px; } #menu li span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#menu li span { flex: 0 0 48px; } #menu li span:nth-child(2) { flex-basis: 60px; } #menu li span:nth-child(3) { flex-basis: 58px; } #menu li span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #menu button { width: 100%; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 #menu li:hover, #menu p:not(.dim):hover, #menu button:hover { background: var(--select); color: #fff; }
 #menu .dim { font-weight: 600; font-size: 13px; color: var(--soft); }
@@ -181,7 +181,7 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
 }
 @container (max-width: 760px) { .top nav { display: none; } }
 @container (max-width: 760px) { .board li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 14px; } .board i { font-size: 32px; grid-row: span 2; } .board h3 { font-size: 24px; } .board p { grid-column: 2 / -1; grid-row: 2; font-size: 15px; } }
-@container (max-width: 420px) { #menu li { font-size: 12px; } .head svg { right: -62px; } .row { gap: 8px; } .row b { font-size: 12px; } .seg button { padding: 3px 6px; } }
+@container (max-width: 420px) { #menu li { font-size: 12px; } #menu li span:first-child { flex-basis: 42px; } #menu li span:nth-child(2) { flex-basis: 54px; } #menu li span:nth-child(3) { flex-basis: 48px; } .head svg { right: -62px; } .row { gap: 8px; } .row b { font-size: 12px; } .seg button { padding: 3px 6px; } }
 /* MacBook Air, seen from the front: the lid with its notch, then the edge of the base. Same size as in app.js. */
 @media (min-width: 1100px) and (min-height: 680px) {
   body { height: 100svh; overflow: hidden; display: grid; place-items: center; background: var(--desk); }
