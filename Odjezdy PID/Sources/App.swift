@@ -34,10 +34,13 @@ enum KeyStore {
 @MainActor
 final class Model: ObservableObject {
     @Published var key: String?
-    @Published var choice: Choice? { didSet { saveChoice() } }
-    @Published var walk: Int { didSet { UserDefaults.standard.set(walk, forKey: "walk"); onChange?() } }
-    @Published var count: Int { didSet { UserDefaults.standard.set(count, forKey: "count"); onChange?() } }
+    @Published var watches: [Watch] { didSet { Watch.save(watches, .standard); onChange?() } }
+    /// The stop that Settings shows. Equal to watches.count while a stop is being added.
+    @Published var tab = 0
+    var choice: Choice? { watches.indices.contains(tab) ? watches[tab].choice : nil }
     @Published var display: Display { didSet { UserDefaults.standard.set(display.rawValue, forKey: "display"); onChange?() } }
+    /// Only matters with two stops. One stop never shows its name.
+    @Published var showNames: Bool { didSet { UserDefaults.standard.set(showNames, forKey: "showNames"); onChange?() } }
     @Published var groups: [StopGroup] = []
     @Published var stopsError: String?
     @Published var start: Start?
@@ -46,47 +49,60 @@ final class Model: ObservableObject {
     var onTrial: Bool { key == nil && Trial.left(since: trialStart) > 0 }
     @Published var loadingStops = false
 
-    var departures: [Departure] = []
-    var error: FetchError?
-    var lastSuccess: Date?
+    struct Live {
+        var departures: [Departure] = []
+        var error: FetchError?
+        var lastSuccess: Date?
+    }
+    var live: [String: Live] = [:]   // by direction
     var onChange: (() -> Void)?
 
     init() {
         let d = UserDefaults.standard
-        d.register(defaults: ["walk": 3, "count": 3])
-        walk = d.integer(forKey: "walk")
-        count = d.integer(forKey: "count")
         display = d.string(forKey: "display").flatMap(Display.init) ?? .minutes
-        choice = d.data(forKey: "choice").flatMap { try? JSONDecoder().decode(Choice.self, from: $0) }
+        showNames = d.object(forKey: "showNames") as? Bool ?? true
+        watches = Watch.load(d)
         trialStart = d.object(forKey: "trialStart") as? Date
         key = KeyStore.load()
         keyPage = key == nil && !onTrial
     }
 
-    private func saveChoice() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(choice), forKey: "choice")
-        onChange?()
-    }
-
     /// With `only`, the platform's other lines start unticked.
     func pick(_ stop: StopGroup, _ d: Direction, only: String? = nil) {
-        departures = []; lastSuccess = nil; error = nil
-        choice = Choice(stop: stop.name, directionID: d.id, destinations: d.destinations,
+        let c = Choice(stop: stop.name, directionID: d.id, destinations: d.destinations,
                         gtfsIds: d.gtfsIds, lines: d.lines, type: d.type, lineTypes: d.types,
                         hidden: only == nil ? [] : d.lines.filter { $0 != only })
-        Task { await refresh() }
+        if watches.indices.contains(tab) {
+            watches[tab].choice = c
+        } else if watches.isEmpty {
+            watches = [Watch(choice: c)]
+        } else {
+            // Two from the first stop and one from the second still fit in most menu bars.
+            var first = watches[0]
+            first.count = min(first.count, 2)
+            watches = [first, Watch(choice: c, walk: first.walk, count: 1)]
+        }
+        Task { await refresh(c) }
+    }
+
+    func removeStop() {
+        guard watches.count > 1, watches.indices.contains(tab) else { return }
+        watches.remove(at: tab)
+        tab = 0
     }
 
     func refresh() async {
-        guard key != nil || onTrial, let asked = choice?.gtfsIds else { return }
+        for w in watches { await refresh(w.choice) }
+    }
+
+    private func refresh(_ c: Choice) async {
+        guard key != nil || onTrial else { return }
         do {
-            let list = if let key { try await fetchDepartures(ids: asked, key: key) } else { try await Trial.fetch(ids: asked) }
-            guard choice?.gtfsIds == asked else { return }   // another stop was picked meanwhile
-            departures = list; lastSuccess = Date(); error = nil
+            let list = if let key { try await fetchDepartures(ids: c.gtfsIds, key: key) } else { try await Trial.fetch(ids: c.gtfsIds) }
+            live[c.directionID] = Live(departures: list, lastSuccess: Date())
             if key == nil && trialStart == nil { trialStart = Date() }
         } catch {
-            guard choice?.gtfsIds == asked else { return }
-            self.error = error as? FetchError ?? .offline
+            live[c.directionID, default: Live()].error = error as? FetchError ?? .offline
             if key == nil && trialStart == nil { keyPage = true }   // no trial to show, so explain the key
         }
         onChange?()
@@ -94,15 +110,15 @@ final class Model: ObservableObject {
 
     /// Starts with a station near the person, so that the first thing they see is live departures.
     func suggestStart() async {
-        guard choice == nil, start == nil else { return }
+        guard watches.isEmpty, start == nil else { return }
         let s = await Start.fetch()
-        guard choice == nil, let g = s.stop(in: groups), let d = g.directions.first else { return }
+        guard watches.isEmpty, let g = s.stop(in: groups), let d = g.directions.first else { return }
         start = s
         pick(g, d)
     }
 
     func endTrial() {
-        departures = []; lastSuccess = nil; error = nil
+        live = [:]
         keyPage = true
         onChange?()
     }
@@ -187,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in await self?.tick() }
         }
         Task { await tick() }
-        if model.key == nil || model.choice == nil {
+        if model.key == nil || model.watches.isEmpty {
             // The item needs a moment to get its place in the menu bar.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.openSettings() }
         }
@@ -233,14 +249,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var title: NSAttributedString {
         func plain(_ s: String) -> NSAttributedString { NSAttributedString(string: s, attributes: [.font: NSFont.menuBarFont(ofSize: 0)]) }
-        if model.key == nil && (!model.onTrial || (model.trialStart == nil && model.error != nil)) { return plain("🚌 add key") }
-        guard let c = model.choice else { return plain("🚌 choose stop") }
-        // Short outages keep the last known times; after 10 minutes they can't be trusted.
-        guard let t = model.lastSuccess, -t.timeIntervalSinceNow < 600 else {
-            return plain("\(icon(forType: c.type)) " + (model.error == nil ? "…" : "?"))
+        let failed = model.live.values.contains { $0.error != nil }
+        if model.key == nil && (!model.onTrial || (model.trialStart == nil && failed)) { return plain("🚌 add key") }
+        if model.watches.isEmpty { return plain("🚌 choose stop") }
+        let out = NSMutableAttributedString()
+        for (i, w) in model.watches.enumerated() {
+            if i > 0 { out.append(plain("  │  ")) }
+            if model.watches.count > 1 && model.showNames { out.append(plain("\(shortName(w.choice.stop)) ")) }
+            out.append(departures(of: w, plain))
         }
-        let texts = menuBarTexts(upcoming(model.departures, choice: c, now: Date()), walk: model.walk, count: model.count, now: Date())
-        if texts.isEmpty { return plain("\(icon(forType: c.type)) –") }
+        return out
+    }
+
+    private func departures(of w: Watch, _ plain: (String) -> NSAttributedString) -> NSAttributedString {
+        let live = model.live[w.choice.directionID] ?? Model.Live(), symbol = icon(forType: w.choice.type), now = Date()
+        // Short outages keep the last known times; after 10 minutes they can't be trusted.
+        guard let t = live.lastSuccess, now.timeIntervalSince(t) < 600 else { return plain("\(symbol) " + (live.error == nil ? "…" : "?")) }
+        let texts = menuBarTexts(upcoming(live.departures, choice: w.choice, now: now), walk: w.walk, count: w.count, now: now)
+        if texts.isEmpty { return plain("\(symbol) –") }
         let out = NSMutableAttributedString()
         for (i, t) in texts.enumerated() {
             if i > 0 { out.append(plain("    ")) }
@@ -257,13 +283,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        if let c = model.choice {
+        for w in model.watches {
+            let c = w.choice, live = model.live[c.directionID] ?? Model.Live()
             menu.addItem(.sectionTitle("\(c.stop) → \(c.destinations)"))
-            if let e = model.error { menu.addItem(withTitle: "⚠️ \(e.text)", action: nil, keyEquivalent: "") }
+            if let e = live.error { menu.addItem(withTitle: "⚠️ \(e.text)", action: nil, keyEquivalent: "") }
             let now = Date()
-            let list = upcoming(model.departures, choice: c, now: now).prefix(8)
+            let list = upcoming(live.departures, choice: c, now: now).prefix(model.watches.count > 1 ? 5 : 8)
             for d in list { menu.addItem(.departure(d, now)) }
-            if list.isEmpty && model.error == nil && model.lastSuccess != nil {
+            if list.isEmpty && live.error == nil && live.lastSuccess != nil {
                 menu.addItem(withTitle: "Nothing in the next 6 hours", action: nil, keyEquivalent: "")
             }
             menu.addItem(.separator())
@@ -314,7 +341,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.isReleasedWhenClosed = false
             window = w
         }
-        if let window, !window.isVisible { place(window) }
+        if let window, !window.isVisible {
+            model.tab = 0
+            place(window)
+        }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         Task {

@@ -211,6 +211,31 @@ struct Choice: Codable, Equatable {
     var hidden: [String] = []
 }
 
+/// A stop to watch, with its own settings.
+struct Watch: Codable, Equatable {
+    var choice: Choice
+    var walk = 3    // hide departures sooner than this many minutes
+    var count = 3   // how many to show in the menu bar
+
+    static let limit = 2
+
+    static func load(_ d: UserDefaults) -> [Watch] {
+        if let data = d.data(forKey: "watches") { return (try? JSONDecoder().decode([Watch].self, from: data)) ?? [] }
+        // Up to version 1.4 there was one stop, saved in separate keys.
+        guard let data = d.data(forKey: "choice"), let c = try? JSONDecoder().decode(Choice.self, from: data) else { return [] }
+        return [Watch(choice: c, walk: d.object(forKey: "walk") as? Int ?? 3, count: d.object(forKey: "count") as? Int ?? 3)]
+    }
+
+    static func save(_ w: [Watch], _ d: UserDefaults) {
+        d.set(try? JSONEncoder().encode(w), forKey: "watches")
+    }
+}
+
+/// Names the stops in the menu bar when there are two, where space is short.
+func shortName(_ stop: String) -> String {
+    stop.count <= 12 ? stop : stop.prefix(10).trimmingCharacters(in: .whitespaces) + "…"
+}
+
 func icon(forType t: String) -> String {
     ["tram": "🚋", "metro": "🚇", "train": "🚆", "ferry": "⛴️", "funicular": "🚞", "trolleybus": "🚎"][t] ?? "🚌"
 }

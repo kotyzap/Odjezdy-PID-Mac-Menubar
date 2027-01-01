@@ -26,6 +26,11 @@ SET UP
 4. Get your own free Golemio key. The app shows how, step by step. The key
    stays in your Mac's Keychain.
 
+You can watch two stops, for example when you can walk to either one. Choose
+"Add a second stop" in Settings. Each stop has its own lines, time limit and
+number of departures. You can hide the stop names in the menu bar to save
+space. The first stop is always on the left.
+
 To change these later, click the departures in the menu bar and choose
 Settings. If you don't see them, the menu bar is full: open the app again
 and show fewer departures.

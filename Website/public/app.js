@@ -23,7 +23,7 @@ labels();
 // it shows made-up departures that count down. Same text format as the app.
 const icons = { 0: '🚋', 1: '🚇', 2: '🚆', 4: '⛴️', 7: '🚞', 11: '🚎' };
 const station = { name: 'Smíchovské nádraží' };
-const sample = [[1, 'B', 'Černý Most', 3, 0], [0, '20', 'Sídliště Modřany', 5, 1], [3, '196', 'Kačerov', 8, 0], [2, 'S7', 'Beroun', 14, 2], [0, '12', 'Sídliště Barrandov', 19, 0], [3, '118', 'Sídliště Spořilov', 23, 0]];
+const sample = [[1, 'B', 'Černý Most', 3, 0], [0, '20', 'Sídliště Modřany', 5, 1], [3, '125', 'Skalka', 8, 0], [2, 'S7', 'Beroun', 14, 2], [0, '12', 'Sídliště Barrandov', 19, 0], [3, '118', 'Sídliště Spořilov', 23, 0]];
 const start = Date.now();
 let touched = false;   // the visitor changed which lines are shown
 let live = null;   // { node, name, list, guess, away }; guess: picked by approximate location, away: the visitor's own stop
@@ -127,7 +127,7 @@ function lines() {
 }
 function options() {
   for (const b of document.querySelectorAll('[data-display]')) b.ariaPressed = b.dataset.display === set.display;
-  $('#sample').textContent = { minutes: '189 - 8 min', time: '189 - 15:53, delays included', both: 'Switches every 5 seconds' }[set.display];
+  $('#sample').textContent = { minutes: '22 - 8 min', time: '22 - 15:53, delays included', both: 'Switches every 5 seconds' }[set.display];
   $('#walk').textContent = `${set.walk} min`;
   $('#count').textContent = fit();
   for (const b of document.querySelectorAll('[data-set]')) b.disabled = (b.dataset.set === 'count' ? fit() : set.walk) === range[b.dataset.set][b.dataset.by > 0 ? 1 : 0];

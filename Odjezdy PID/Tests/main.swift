@@ -36,6 +36,19 @@ check("nothing left", title().isEmpty, title())
 let trial = try Trial.decode(Data(#"[{"type":3,"line":"189","to":"Kačerov","leaves":"2027-01-01T07:46:00+01:00","late":5},{"type":0,"line":"22","to":"X","leaves":"2027-01-01T07:48:00+01:00","late":null}]"#.utf8))
 check("trial departures", join(trial, now) == "🚌 189 - 8 min    🚋 22 - 10 min" && trial.map(\.status) == ["+5 min late", "timetable"], join(trial, now))
 check("trial time", Trial.left(since: nil) == 300 && Trial.left(since: now, now: now + 60) == 240 && Trial.left(since: now, now: now + 400) == 0 && Trial.left(since: now + 50, now: now) == 300)
+let suite = UserDefaults(suiteName: "odjezdy-pid-tests")!
+suite.removePersistentDomain(forName: "odjezdy-pid-tests")
+check("no stop saved", Watch.load(suite).isEmpty)
+c.hidden = ["904"]
+suite.set(try JSONEncoder().encode(c), forKey: "choice")
+check("1.4 stop with default settings", Watch.load(suite) == [Watch(choice: c, walk: 3, count: 3)])
+suite.set(5, forKey: "walk"); suite.set(2, forKey: "count")
+check("1.4 stop and settings carry over", Watch.load(suite) == [Watch(choice: c, walk: 5, count: 2)])
+let two = [Watch(choice: c, walk: 3, count: 2), Watch(choice: c, walk: 7, count: 1)]
+Watch.save(two, suite)
+check("two stops are saved", Watch.load(suite) == two)
+suite.removePersistentDomain(forName: "odjezdy-pid-tests")
+check("short names", shortName("Anděl") == "Anděl" && shortName("Nádraží Holešovice") == "Nádraží Ho…", shortName("Nádraží Holešovice"))
 check("status", list[1].status == "+5 min late" && list[0].status == "timetable")
 
 if CommandLine.arguments.count > 1 {

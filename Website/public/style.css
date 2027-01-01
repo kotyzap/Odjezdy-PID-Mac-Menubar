@@ -165,6 +165,9 @@ details ol { margin: 0 0 14px; padding-left: 1.4em; max-width: 36em; color: var(
 details li { padding: 3px 0; }
 details p { padding: 0 0 22px; max-width: 36em; color: var(--soft); }
 
+details .bar { width: fit-content; max-width: 100%; margin-bottom: 16px; padding: 6px 12px; border-radius: 8px; background: var(--sky); color: var(--ink); font-size: 14px; }
+details img { display: block; max-width: 100%; height: auto; margin-bottom: 24px; border-radius: 13px 13px 0 0; box-shadow: 0 0 0 1px var(--edge); }
+
 footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; font-size: 15px; background: var(--sky); }
 
 @container (max-width: 860px) {

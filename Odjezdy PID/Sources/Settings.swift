@@ -138,6 +138,7 @@ struct SettingsView: View {
             if model.keyPage { keyPage.padding(20) } else {
             VStack(alignment: .leading, spacing: 16) {
                 if model.key == nil { trialBanner }
+                if !model.watches.isEmpty { stopTabs }
                 if let c = model.choice { current(c) }
                 searchSection
                 Divider()
@@ -190,7 +191,7 @@ struct SettingsView: View {
             Button { model.keyPage = false; keyError = nil } label: { Label("Back to departures", systemImage: "chevron.left") }
                 .buttonStyle(.plain).foregroundStyle(Style.accent)
             Text(model.key == nil ? "Get your free Golemio key" : "Change your Golemio key").font(Style.sign(24)).padding(.top, 14)
-            if let c = model.choice, model.key == nil, !model.onTrial {
+            if let c = model.watches.first?.choice, model.key == nil, !model.onTrial {
                 Text("Your 5-minute trial has ended. Add a free key to keep \(c.stop) in your menu bar.")
                     .fontWeight(.medium).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
@@ -232,6 +233,35 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: Stops to watch
+
+    private var stopTabs: some View {
+        HStack(spacing: 8) {
+            ForEach(Array(model.watches.enumerated()), id: \.offset) { i, w in tab(i, Text("\(i + 1). \(w.choice.stop)")) }
+            if model.watches.count < Watch.limit {
+                tab(model.watches.count, Text("\(Image(systemName: "plus")) Add a second stop"))
+            }
+            Spacer(minLength: 0)
+            if model.watches.count > 1 {
+                Button("Remove") { model.removeStop(); query = "" }
+                    .help("Stop watching \(model.choice?.stop ?? "")")
+            }
+        }
+    }
+
+    private func tab(_ i: Int, _ label: Text) -> some View {
+        let on = model.tab == i
+        return Button { model.tab = i; query = "" } label: {
+            label.fontWeight(.medium).lineLimit(1)
+                .foregroundStyle(on ? .white : Style.accent)
+                .padding(.horizontal, 12).frame(height: 28)
+                .background(on ? Style.accent : Style.sky, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     // MARK: The chosen direction
 
     private func current(_ c: Choice) -> some View {
@@ -256,7 +286,7 @@ struct SettingsView: View {
                 badges(c.lines) { line in
                     let on = !c.hidden.contains(line)
                     Button {
-                        if on { model.choice?.hidden.append(line) } else { model.choice?.hidden.removeAll { $0 == line } }
+                        if on { model.watches[model.tab].choice.hidden.append(line) } else { model.watches[model.tab].choice.hidden.removeAll { $0 == line } }
                     } label: { Badge(name: line, type: c.lineTypes?[line] ?? c.type, on: on) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Line \(line)").accessibilityValue(on ? "shown" : "hidden")
@@ -275,12 +305,17 @@ struct SettingsView: View {
 
     // MARK: Search
 
+    private var searchTitle: String {
+        if model.choice == nil { return model.watches.isEmpty ? "Choose your stop" : "Choose the second stop" }
+        return model.start != nil && model.tab == 0 ? "Choose your stop" : "Choose another stop"
+    }
+
     private var searchSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(model.choice == nil || model.start != nil ? "Choose your stop" : "Choose another stop").font(Style.sign(20))
+            Text(searchTitle).font(Style.sign(20))
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Style.soft)
-                TextField("Stop name or line number, such as Tempo or 189", text: $query)
+                TextField("Stop name or line number, such as Anděl or 22", text: $query)
                     .onChange(of: query) { new in if new != stop?.name { stop = nil } }
                 if !query.isEmpty {
                     Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
@@ -407,17 +442,32 @@ struct SettingsView: View {
     private var options: some View {
         VStack(spacing: 12) {
             row("clock", Style.metroA, "Show departures as",
-                model.display == .minutes ? "189 - 8 min" : model.display == .time ? "189 - 15:53, delays included" : "Switches every 5 seconds") {
+                model.display == .minutes ? "22 - 8 min" : model.display == .time ? "22 - 15:53, delays included" : "Switches every 5 seconds") {
                 Picker("Show departures as", selection: $model.display) {
                     ForEach(Display.allCases, id: \.self) { Text($0.name) }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-            option("figure.walk", Style.accent, "Hide departures sooner than", "So you only see the ones you can catch",
-                   value: "\(model.walk) min", $model.walk, 0...30)
-            option("menubar.rectangle", Style.metroC, "Departures in the menu bar", "Show fewer if your menu bar is full",
-                   value: "\(model.count)", $model.count, 1...3)
+            if model.watches.indices.contains(model.tab) {
+                let w = model.watches[model.tab], two = model.watches.count > 1
+                option("figure.walk", Style.accent, "Hide departures sooner than",
+                       two ? "At \(w.choice.stop), so you can still catch them" : "So you only see the ones you can catch",
+                       value: "\(w.walk) min", setting(\.walk), 0...30)
+                option("menubar.rectangle", Style.metroC, "Departures in the menu bar",
+                       two ? "From \(w.choice.stop)" : "Show fewer if your menu bar is full",
+                       value: "\(w.count)", setting(\.count), 1...3)
+                if two {
+                    row("textformat", Style.metroB, "Stop names in the menu bar", model.showNames ? "Hide them to save space" : "The first stop is on the left") {
+                        Toggle("Stop names in the menu bar", isOn: $model.showNames).toggleStyle(.switch).labelsHidden()
+                    }
+                }
+            }
         }
+    }
+
+    private func setting(_ path: WritableKeyPath<Watch, Int>) -> Binding<Int> {
+        Binding(get: { model.watches.indices.contains(model.tab) ? model.watches[model.tab][keyPath: path] : 0 },
+                set: { if model.watches.indices.contains(model.tab) { model.watches[model.tab][keyPath: path] = $0 } })
     }
 
     private func option(_ symbol: String, _ color: Color, _ title: String, _ detail: String,
