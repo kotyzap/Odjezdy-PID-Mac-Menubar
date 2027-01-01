@@ -4,13 +4,13 @@
 
 # Odjezdy PID – Mac Menubar
 
-**Your next Prague tram, metro, bus or train, live in the Mac menu bar.**
+**Your next Prague tram, metro, bus or train, live in the Mac menu bar or the Ubuntu top bar.**
 
 Neoficiální aplikace od [4xs.dev](https://www.4xs.dev)
 
-[![Version](https://img.shields.io/github/v/release/kotyzap/Odjezdy-PID-Mac-Menubar?label=version&color=0d5499)](https://github.com/kotyzap/Odjezdy-PID-Mac-Menubar/releases/latest)
+[![Mac version](https://img.shields.io/github/v/release/kotyzap/Odjezdy-PID-Mac-Menubar?label=Mac%20version&color=0d5499)](https://github.com/kotyzap/Odjezdy-PID-Mac-Menubar/releases/latest)
 ![macOS 13 or newer](https://img.shields.io/badge/macOS-13%2B-00985f)
-![Swift](https://img.shields.io/badge/native-Swift-d5213d)
+![Ubuntu 24.04 and 26.04](https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-e95420)
 ![Free](https://img.shields.io/badge/price-free-f5b21a)
 
 ### [Download and setup: odjezdypid.4xs.dev](https://odjezdypid.4xs.dev)
@@ -56,9 +56,9 @@ Click them for the panel:
 | 🚶 | Hides departures you can't catch any more. You set the limit |
 | 🔎 | Finds a stop by its name or by a line number |
 | 🎁 | Works for 5 minutes without a key, so you can try it first |
-| 🔒 | Your key stays in your Mac's Keychain |
+| 🔒 | Your key stays in your Mac's Keychain, or in the system keyring on Ubuntu |
 
-## Install
+## Install on a Mac
 
 | 1. Unzip | 2. Close the warning | 3. Allow it | 4. Pick your stop | 5. Add your free key |
 |:---:|:---:|:---:|:---:|:---:|
@@ -67,7 +67,26 @@ Click them for the panel:
 
 macOS shows the warning because the app isn't registered with Apple, which is a paid service. The app hasn't been tested on an Intel Mac yet.
 
-### Get a free Golemio key
+## Install on Ubuntu
+
+Made for Ubuntu 24.04 and 26.04 with the standard desktop.
+
+1. Save [Odjezdy-PID-Ubuntu.deb](https://odjezdypid.4xs.dev/Odjezdy-PID-Ubuntu.deb) in Downloads.
+2. Open Terminal and run:
+
+   ```sh
+   sudo apt install ~/Downloads/Odjezdy-PID-Ubuntu.deb
+   ```
+
+3. Open **Odjezdy PID** from your applications and pick your stop.
+
+A click in the top bar opens a menu with the departures, and the settings open in a window.
+
+![Ubuntu with departures in the top bar, the open menu and the settings window](docs/img/ubuntu.png)
+
+The Ubuntu version is new. So far it's been tested on a server running both Ubuntu desktops, not on a physical computer, and not with a real Golemio key.
+
+## Get a free Golemio key
 
 Live departures come from Golemio, Prague's data platform.
 
@@ -78,11 +97,13 @@ Live departures come from Golemio, Prague's data platform.
 
 ## Website
 
-[odjezdypid.4xs.dev](https://odjezdypid.4xs.dev) has a working demo with live departures, in Czech and English, and follows your light or dark theme.
+[odjezdypid.4xs.dev](https://odjezdypid.4xs.dev) has a working demo with live departures, in Czech and English, and follows your light or dark theme. Visitors on Ubuntu see it as an Ubuntu desktop.
 
 | Light | Dark |
 |:---:|:---:|
 | ![The website in the light theme](docs/img/website-light.png) | ![The website in the dark theme](docs/img/website-dark.png) |
+
+![The website as an Ubuntu desktop](docs/img/website-ubuntu.png)
 
 <details>
 <summary>More pictures of the website</summary>
@@ -96,13 +117,26 @@ Live departures come from Golemio, Prague's data platform.
 ## For developers
 
 <details>
-<summary>Build the app</summary>
+<summary>Build the Mac app</summary>
 
 You need Apple's Command Line Tools (`xcode-select --install`).
 
 ```sh
 cd "Odjezdy PID"
 ./build.sh        # makes Odjezdy-PID-<version>.zip in the folder above
+./build.sh test   # runs the tests
+```
+
+</details>
+
+<details>
+<summary>Build the Ubuntu app</summary>
+
+It's written in Python with GTK. Building the package works on a Mac or Linux and needs [nFPM](https://nfpm.goreleaser.com) (`brew install nfpm`).
+
+```sh
+cd "Odjezdy PID Ubuntu"
+./build.sh        # makes Odjezdy-PID-Ubuntu.deb in the folder above
 ./build.sh test   # runs the tests
 ```
 
@@ -123,7 +157,8 @@ The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, ru
 
 | Folder | What's inside |
 |---|---|
-| `Odjezdy PID/` | The app, in Swift |
+| `Odjezdy PID/` | The Mac app, in Swift |
+| `Odjezdy PID Ubuntu/` | The Ubuntu app, in Python |
 | `Website/` | The website and its Worker |
 | `docs/img/` | Pictures of the app and the website |
 
@@ -131,6 +166,6 @@ The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, ru
 
 - Stop list: [PID](https://pid.cz/en/opendata/) (Prague Integrated Transport), CC BY 4.0
 - Live departures: [Golemio](https://golemio.cz)
-- Website font: [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1
+- Website fonts: [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1, and [Ubuntu Sans](https://github.com/canonical/Ubuntu-Sans-fonts), Ubuntu Font Licence 1.0
 
-This is not an official PID app.
+This is not an official PID app. Mac is a trademark of Apple Inc. and Ubuntu is a trademark of Canonical Ltd. Neither company is connected with it.

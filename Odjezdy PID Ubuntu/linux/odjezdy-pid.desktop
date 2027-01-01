@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Odjezdy PID
+GenericName=Prague departures
+GenericName[cs]=Odjezdy MHD v Praze
+Comment=Live Prague public transport departures in the top bar
+Comment[cs]=Živé odjezdy pražské MHD v horní liště
+Exec=odjezdy-pid
+Icon=odjezdy-pid
+Terminal=false
+Categories=Utility;
+Keywords=PID;MHD;Praha;Prague;tram;bus;metro;
+StartupWMClass=odjezdy-pid
+StartupNotify=true

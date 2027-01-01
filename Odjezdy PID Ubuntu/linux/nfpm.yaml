@@ -1,0 +1,27 @@
+# nFPM (https://nfpm.goreleaser.com) recipe for the .deb - run by build.sh. Python and GTK come from Ubuntu, so one package fits every computer.
+name: odjezdy-pid
+arch: all
+version: ${VERSION}
+section: utils
+maintainer: 4xs.dev <https://www.4xs.dev>
+description: |
+  Live Prague public transport departures in the top bar
+  Shows the next PID trams, metro, buses and trains from one or two stops.
+  Unofficial app by 4xs.dev. Departures: Golemio. Stops: PID, CC BY 4.0.
+homepage: https://odjezdypid.4xs.dev
+depends: [python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-secret-1, gir1.2-ayatanaappindicator3-0.1, fonts-noto-color-emoji, tzdata]
+recommends: [gnome-shell-extension-appindicator | gnome-shell-ubuntu-extensions, gnome-keyring, fonts-ubuntu]
+contents:
+  - { dst: /usr/share/odjezdy-pid, type: dir }
+  - { src: app/app.py, dst: /usr/share/odjezdy-pid/app.py, file_info: { mode: 0755 } }
+  - { src: app/core.py, dst: /usr/share/odjezdy-pid/core.py, file_info: { mode: 0644 } }
+  - { src: app/window.py, dst: /usr/share/odjezdy-pid/window.py, file_info: { mode: 0644 } }
+  - { src: app/style.css, dst: /usr/share/odjezdy-pid/style.css, file_info: { mode: 0644 } }
+  - { src: app/VERSION, dst: /usr/share/odjezdy-pid/VERSION, file_info: { mode: 0644 } }
+  - { src: /usr/share/odjezdy-pid/app.py, dst: /usr/bin/odjezdy-pid, type: symlink }
+  - { src: linux/odjezdy-pid.desktop, dst: /usr/share/applications/odjezdy-pid.desktop, file_info: { mode: 0644 } }
+  - { src: linux/odjezdy-pid.svg, dst: /usr/share/icons/hicolor/scalable/apps/odjezdy-pid.svg, file_info: { mode: 0644 } }
+  - { src: linux/odjezdy-pid-symbolic.svg, dst: /usr/share/icons/hicolor/symbolic/apps/odjezdy-pid-symbolic.svg, file_info: { mode: 0644 } }
+scripts:
+  preremove: linux/preremove.sh
+deb: { compression: xz }
