@@ -38,7 +38,7 @@ cd "Odjezdy PID"
 
 The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, run `npx wrangler deploy` in `Website`.
 
-"Live departures near me" finds the nearest stop in the browser and sends only the stop number to `Website/src/worker.js`. It needs a Golemio key as the Worker secret `GOLEMIO_KEY`, and the button stays hidden without it. `python3 stops.py` updates the stop list.
+The demo starts with a bigger station near the visitor. `Website/src/worker.js` picks it from Cloudflare's approximate position of their network, which it doesn't store, and falls back to Smíchovské nádraží. "Try your location now" finds the nearest stop in the browser and sends only the stop number. Live departures need a Golemio key as the Worker secret `GOLEMIO_KEY`; without it the page shows made-up times. `python3 stops.py` updates the stop lists.
 
 ## Credits
 

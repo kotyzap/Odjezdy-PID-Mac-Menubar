@@ -22,10 +22,10 @@ labels();
 // The menu starts with a station where metro, trams, buses and trains meet. Until the live data arrives
 // it shows made-up departures that count down. Same text format as the app.
 const icons = { 0: '🚋', 1: '🚇', 2: '🚆', 4: '⛴️', 7: '🚞', 11: '🚎' };
-const station = { node: 458, name: 'Smíchovské nádraží' };
+const station = { name: 'Smíchovské nádraží' };
 const sample = [[1, 'B', 'Černý Most', 3, 0], [0, '20', 'Sídliště Modřany', 5, 1], [3, '196', 'Kačerov', 8, 0], [2, 'S7', 'Beroun', 14, 2], [0, '12', 'Sídliště Barrandov', 19, 0], [3, '118', 'Sídliště Spořilov', 23, 0]];
 const start = Date.now();
-let live = null;   // { node, name, list, away }; away is set for the visitor's own stop
+let live = null;   // { node, name, list, guess, away }; guess: picked by approximate location, away: the visitor's own stop
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
 
 // The soonest departure of each type first, so that one busy metro line doesn't fill the whole menu.
@@ -66,7 +66,7 @@ const say = (cs, en) => { $('#note [lang=cs]').textContent = cs; $('#note [lang=
 function describe(cs = '', en = '') {
   const pick = ['V aplikaci si vybereš svou zastávku a směr.', 'In the app you pick your own stop and direction.'];
   if (live?.away) say(`Živé odjezdy. ${live.name} je od tebe asi ${live.away.replace('.', ',')}. ${pick[0]}`, `Live departures. ${live.name} is about ${live.away} from you. ${pick[1]}`);
-  else if (live) say(`${cs}Živé odjezdy, ${live.name}. ${pick[0]}`, `${en}Live departures from ${live.name}. ${pick[1]}`);
+  else if (live) say(`${cs}Živé odjezdy, ${live.name}${live.guess ? ', podle přibližné polohy' : ''}. ${pick[0]}`, `${en}Live departures from ${live.name}${live.guess ? ', based on your approximate location' : ''}. ${pick[1]}`);
   else say(`${cs}Ukázka s vymyšlenými časy. ${pick[0]}`, `${en}A demo with made-up times. ${pick[1]}`);
 }
 async function load(node) {
@@ -81,15 +81,15 @@ setInterval(async () => {
   if (live && !document.hidden) try { live.list = await load(live.node); draw(); } catch {}
 }, 60000);
 
-// Live data and the button appear only when the server has a Golemio key.
+// Live data and the button appear only when the server has a Golemio key. The server picks the station by
+// approximate location, so the browser asks about the exact one only after a click on the button.
 fetch('/api/departures').then(async r => {
   if (!r.ok) return;
   $('#near').hidden = false;
-  live = { ...station, list: await load(station.node) };
+  const first = await r.json();
+  live = { ...first, list: await load(first.node) };
   draw();
   describe();
-  // Visitors who already allowed their location get their own stop without a click.
-  if ((await navigator.permissions.query({ name: 'geolocation' })).state === 'granted') $('#near').click();
 }).catch(() => {});
 
 // Departures near the visitor. The nearest stop is found here in the browser; only its number is sent.
