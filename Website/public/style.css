@@ -220,6 +220,8 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
   .hero { padding-block: 12px 16px; }
   html h1 { max-width: 6.6em; font-size: min(8cqw, var(--screen) * .1, 104px) !important; }
   .lead { margin: 16px 0 20px; }
+  @container (max-width: 1380px) { #kofi .long { display: none; } }   /* the open menu covers the right side */
+  @container (max-width: 1040px) { .top { font-size: 15px; } .top #kofi { margin: 0 4px; } .top nav a { padding: 0 4px; } .top #os { padding: 0 8px; font-size: 14px; } }
   .next { position: absolute; z-index: 1; bottom: 18px; left: 54%; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 13px; border-radius: 22px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; box-shadow: 0 0 0 1px var(--edge), 0 6px 18px rgba(6,26,48,.16); }
   .next svg { width: 20px; height: 20px; fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .next:hover svg { translate: 0 2px; }
@@ -241,7 +243,7 @@ html:not([data-os=ubuntu]) .ubu, [data-os=ubuntu] .mac, html:not([data-os=ubuntu
 [data-os=ubuntu] .menubar button { border-radius: 13px; } [data-os=ubuntu] .menubar button:hover, [data-os=ubuntu] #item[aria-expanded=true] { background: #4a4a4a; }
 #os { display: flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 17px; background: none; color: var(--ink); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; } #os:hover { background: var(--edge); } #os .logo { margin-right: .4em; } html:not([data-os=ubuntu]) #os .ubu, [data-os=ubuntu] #os .mac { display: none; }
 
-[data-os=ubuntu] .drop:not(.settings) { width: 380px; }
+[data-os=ubuntu] .drop:not(.settings) { width: 400px; }
 [data-os=ubuntu] .drop:not(.settings) #menu { padding: 8px 0; border-radius: 16px; background: var(--pop); font-size: 14px; }
 [data-os=ubuntu] .drop:not(.settings) .head { display: none; }
 [data-os=ubuntu] .drop:not(.settings) .body { padding: 6px 22px 10px; }
@@ -249,7 +251,7 @@ html:not([data-os=ubuntu]) .ubu, [data-os=ubuntu] .mac, html:not([data-os=ubuntu
 [data-os=ubuntu] .drop:not(.settings) #rows li { height: 27px; }
 [data-os=ubuntu] .drop:not(.settings) #rows li span { width: auto; font-size: 14px; font-weight: 400; font-stretch: 100%; color: inherit; }
 [data-os=ubuntu] .drop:not(.settings) #rows li span:nth-child(6) { order: -2; width: 48px; } [data-os=ubuntu] .drop:not(.settings) #rows li span:nth-child(5) { order: -1; }
-[data-os=ubuntu] .drop:not(.settings) #rows li .badge { height: auto; border: 0; background: none; }
+[data-os=ubuntu] .drop:not(.settings) #rows li .badge { width: 34px; height: 18px; border: 0; border-radius: 3px; color: var(--on, #fff); font: 700 13px/18px Sign, sans-serif !important; }
 [data-os=ubuntu] .drop:not(.settings) .bar-bottom { flex-direction: column; gap: 0; margin: 0 22px; padding: 6px 0 0; border-top: 1px solid var(--edge); background: none; color: inherit; }
 [data-os=ubuntu] .drop:not(.settings) #menu .bar-bottom button { height: 34px; margin: 0 -14px; padding: 0 14px; border-radius: 9px; font-weight: 400; text-align: left; } [data-os=ubuntu] .bar-bottom button:hover { background: var(--edge); text-decoration: none; }
 [data-os=ubuntu] .bar-bottom :is(.icon, kbd), [data-os=ubuntu] .settings .bar-bottom { display: none; }
@@ -261,7 +263,7 @@ html:not([data-os=ubuntu]) .ubu, [data-os=ubuntu] .mac, html:not([data-os=ubuntu
   [data-os=ubuntu] #clock { position: absolute; left: 50%; translate: -50% 0; font-weight: 600; white-space: pre; }
   .dock { position: absolute; top: 28px; bottom: 0; left: 0; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; background: rgba(12,4,10,.62); color: #fff; }
   .dock > * { width: 36px; height: 36px; } .dock .logo { width: 28px; height: 28px; margin: auto 0 4px; } .dock img { border-radius: 8px; outline: 5px solid rgba(255,255,255,.16); }
-  [data-os=ubuntu] .safari { margin: 12px 16px 14px 70px; } [data-os=ubuntu] .screen > .drop:not(.settings) { width: 380px; }
+  [data-os=ubuntu] .safari { margin: 12px 16px 14px 70px; } [data-os=ubuntu] .screen > .drop:not(.settings) { width: 400px; }
   [data-os=ubuntu] .toolbar i { order: 1; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; background: var(--edge); color: var(--ink); font: 400 15px/1 "Ubuntu Sans", sans-serif; } [data-os=ubuntu] .toolbar i::before { content: "–"; } [data-os=ubuntu] .toolbar i + i::before { content: ""; width: 9px; height: 9px; border: 1.5px solid; border-radius: 2px; } [data-os=ubuntu] .toolbar i + i + i::before { content: "×"; width: auto; height: auto; border: 0; }
   [data-os=ubuntu] .toolbar::after { display: none; }
 }

@@ -20,6 +20,37 @@ PRAGUE = ZoneInfo("Europe/Prague")
 ICONS = {"tram": "🚋", "metro": "🚇", "train": "🚆", "ferry": "⛴️", "funicular": "🚞", "trolleybus": "🚎", "bus": "🚌"}
 ROUTE_TYPES = {0: "tram", 1: "metro", 2: "train", 4: "ferry", 7: "funicular", 11: "trolleybus"}
 
+# name: (light, dark). The line colors are those that PID uses, lighter in dark mode where they would disappear.
+COLORS = {
+    "metroA": ("#00985f", "#15b377"), "metroB": ("#f5b21a", "#ffc53a"), "metroC": ("#d5213d", "#f04058"),
+    "sky": ("#dcebf8", "#0c2138"), "paper": ("#ffffff", "#081523"), "ink": ("#10263c", "#eaf2fa"), "soft": ("#47607a", "#a3b8cc"),
+    "accent": ("#0d5499", "#2b7fe0"), "link": ("#0d5499", "#7db4f5"), "field": ("#7d93a8", "#5c7690"),
+    "bus": ("#007da8", "#1c93bf"), "tram": ("#7a0603", "#c8423e"), "train": ("#251e62", "#6f67c4"), "trolleybus": ("#80166f", "#b84aa6"),
+    "ferry": ("#00b3cb", "#00b3cb"), "funicular": ("#c9d022", "#c9d022"),
+}
+
+
+def color_name(line, kind):
+    if kind == "metro":
+        return {"A": "metroA", "B": "metroB"}.get(line, "metroC")
+    return kind if kind in COLORS else "bus"
+
+
+# Line badges for the menu: characters of the font that linux/make-font.py draws. Each color has 64 of them.
+BADGE_START = 0x100000
+BADGE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+BADGE_COLORS = [(kind, dark) for kind in ("metroA", "metroB", "metroC", "bus", "tram", "train", "trolleybus", "ferry", "funicular") for dark in (0, 1)]
+DARK_TEXT = ("metroB", "ferry", "funicular")
+
+
+def badge(line, kind, dark):
+    """The line name as a colored badge. Names with other characters stay plain."""
+    if not line or any(c not in BADGE_CHARS for c in line):
+        return line
+    start, n = BADGE_START + 64 * BADGE_COLORS.index((color_name(line, kind), int(dark))), min(len(line), 4)
+    ends = len(BADGE_CHARS) + n - 1
+    return "".join(chr(start + j) for j in [ends, *map(BADGE_CHARS.index, line), ends + 4])
+
 
 def icon(kind):
     return ICONS.get(kind, "🚌")

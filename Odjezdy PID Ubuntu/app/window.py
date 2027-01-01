@@ -6,27 +6,11 @@ import time
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 import core
-from core import icon
+from core import COLORS, color_name, icon
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 with open(f"{HERE}/VERSION") as f:
     VERSION = f.read().strip()
-# name: (light, dark). The line colors are those that PID uses, lighter in dark mode where they would disappear.
-COLORS = {
-    "metroA": ("#00985f", "#15b377"), "metroB": ("#f5b21a", "#ffc53a"), "metroC": ("#d5213d", "#f04058"),
-    "sky": ("#dcebf8", "#0c2138"), "paper": ("#ffffff", "#081523"), "ink": ("#10263c", "#eaf2fa"), "soft": ("#47607a", "#a3b8cc"),
-    "accent": ("#0d5499", "#2b7fe0"), "link": ("#0d5499", "#7db4f5"), "field": ("#7d93a8", "#5c7690"),
-    "bus": ("#007da8", "#1c93bf"), "tram": ("#7a0603", "#c8423e"), "train": ("#251e62", "#6f67c4"), "trolleybus": ("#80166f", "#b84aa6"),
-    "ferry": ("#00b3cb", "#00b3cb"), "funicular": ("#c9d022", "#c9d022"),
-}
-
-
-def color_name(line, kind):
-    if kind == "metro":
-        return {"A": "metroA", "B": "metroB"}.get(line, "metroC")
-    return kind if kind in COLORS else "bus"
-
-
 def box(*children, vertical=False, spacing=8, css=""):
     b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=spacing)
     for c in children:
@@ -85,7 +69,7 @@ class Window(Gtk.ApplicationWindow):
         self.app = app
         self.group = None       # the stop whose directions are shown
         self.key_note = ""
-        self.look = Gio.Settings.new("org.gnome.desktop.interface")
+        self.look = app.look
         self.css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         handler = self.look.connect("changed::color-scheme", lambda *_: (self.set_colors(), self.render()))
@@ -430,6 +414,8 @@ class Window(Gtk.ApplicationWindow):
         rows.append(option("Open at login", "So your departures are there after a restart", switch(app.at_login, app.set_login, "Open at login")))
         if app.key:
             rows.append(box(text("✓ Golemio key saved", "good", grow=True), button("Change key", self.open_key_page)))
+        if app.badges is False:
+            rows.append(text("The menu gets colored line numbers when you next log in.", "small soft"))
         rows.append(text(f'Version {VERSION}. Made by <a href="https://www.4xs.dev">4xs.dev</a>, not an official PID app.\n'
                          'Stops: <a href="https://pid.cz/en/opendata/">PID</a>, CC BY 4.0. Departures: <a href="https://golemio.cz">Golemio</a>.', "small soft", markup=True))
         return rows

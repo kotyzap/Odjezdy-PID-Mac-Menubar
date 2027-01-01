@@ -32,6 +32,8 @@ SET UP
 You can close the window. The departures stay in the top bar. Click them for
 more departures, Settings and Quit. You can watch two stops.
 
+The line numbers in the menu get their colors when you next log in.
+
 To update, install the new file the same way and open the app again.
 
 
@@ -51,6 +53,8 @@ CREDITS
 
 Stop list: PID (Prague Integrated Transport), CC BY 4.0, https://pid.cz
 Live departures: Golemio, https://golemio.cz
+Letters in the line numbers: Barlow, SIL Open Font License 1.1,
+https://github.com/jpt/barlow
 This is not an official PID app.
 
 

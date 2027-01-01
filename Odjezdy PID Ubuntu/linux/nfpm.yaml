@@ -9,7 +9,7 @@ description: |
   Shows the next PID trams, metro, buses and trains from one or two stops.
   Unofficial app by 4xs.dev. Departures: Golemio. Stops: PID, CC BY 4.0.
 homepage: https://odjezdypid.4xs.dev
-depends: [python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-secret-1, gir1.2-ayatanaappindicator3-0.1, fonts-noto-color-emoji, tzdata]
+depends: [python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-secret-1, gir1.2-ayatanaappindicator3-0.1, fonts-noto-color-emoji, fontconfig, tzdata]
 recommends: [gnome-shell-extension-appindicator | gnome-shell-ubuntu-extensions, gnome-keyring, fonts-ubuntu]
 contents:
   - { dst: /usr/share/odjezdy-pid, type: dir }
@@ -19,6 +19,8 @@ contents:
   - { src: app/style.css, dst: /usr/share/odjezdy-pid/style.css, file_info: { mode: 0644 } }
   - { src: app/VERSION, dst: /usr/share/odjezdy-pid/VERSION, file_info: { mode: 0644 } }
   - { src: /usr/share/odjezdy-pid/app.py, dst: /usr/bin/odjezdy-pid, type: symlink }
+  - { src: linux/odjezdy-pid-badges.ttf, dst: /usr/share/fonts/truetype/odjezdy-pid/odjezdy-pid-badges.ttf, file_info: { mode: 0644 } }
+  - { src: linux/OFL.txt, dst: /usr/share/doc/odjezdy-pid/OFL.txt, file_info: { mode: 0644 } }   # the letters in the badges are from Barlow
   - { src: linux/odjezdy-pid.desktop, dst: /usr/share/applications/odjezdy-pid.desktop, file_info: { mode: 0644 } }
   - { src: linux/odjezdy-pid.svg, dst: /usr/share/icons/hicolor/scalable/apps/odjezdy-pid.svg, file_info: { mode: 0644 } }
   - { src: linux/odjezdy-pid-symbolic.svg, dst: /usr/share/icons/hicolor/symbolic/apps/odjezdy-pid-symbolic.svg, file_info: { mode: 0644 } }

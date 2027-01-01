@@ -80,7 +80,7 @@ Made for Ubuntu 24.04 and 26.04 with the standard desktop.
 
 3. Open **Odjezdy PID** from your applications and pick your stop.
 
-A click in the top bar opens a menu with the departures, and the settings open in a window.
+A click in the top bar opens a menu with the departures, and the settings open in a window. The line numbers in the menu get their colors when you next log in to Ubuntu.
 
 ![Ubuntu with departures in the top bar, the open menu and the settings window](docs/img/ubuntu.png)
 
@@ -166,6 +166,6 @@ The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, ru
 
 - Stop list: [PID](https://pid.cz/en/opendata/) (Prague Integrated Transport), CC BY 4.0
 - Live departures: [Golemio](https://golemio.cz)
-- Website fonts: [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1, and [Ubuntu Sans](https://github.com/canonical/Ubuntu-Sans-fonts), Ubuntu Font Licence 1.0
+- Fonts: [Barlow](https://github.com/jpt/barlow) on the website and in the Ubuntu line numbers, SIL Open Font License 1.1, and [Ubuntu Sans](https://github.com/canonical/Ubuntu-Sans-fonts) on the website, Ubuntu Font Licence 1.0
 
 This is not an official PID app. Mac is a trademark of Apple Inc. and Ubuntu is a trademark of Canonical Ltd. Neither company is connected with it.

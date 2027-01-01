@@ -15,6 +15,7 @@ import core
 from core import FetchError, icon
 
 CONFIG = f"{GLib.get_user_config_dir()}/odjezdy-pid/settings.json"
+FONT = "/usr/share/fonts/truetype/odjezdy-pid/odjezdy-pid-badges.ttf"
 STOPS = f"{GLib.get_user_cache_dir()}/odjezdy-pid/stops.json"
 AUTOSTART = f"{GLib.get_user_config_dir()}/autostart/odjezdy-pid.desktop"
 SCHEMA = Secret.Schema.new("dev.4xs.odjezdy-pid", Secret.SchemaFlags.NONE, {})
@@ -47,6 +48,13 @@ def read(path):
         return b""
 
 
+def start_time(pid):
+    """When a process started, in seconds since 1970."""
+    ticks = int(read(f"/proc/{pid}/stat").rsplit(b")", 1)[1].split()[19])
+    booted = next(int(l.split()[1]) for l in read("/proc/stat").splitlines() if l.startswith(b"btime"))
+    return booted + ticks / os.sysconf("SC_CLK_TCK")
+
+
 class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="dev._4xs.OdjezdyPid", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
@@ -64,6 +72,8 @@ class App(Gtk.Application):
         self.show_time = False
         self.tried = 0
         self.trial_timer = self.switching = None
+        self.badges = None        # can the top bar draw the colored badges? None: not known yet
+        self.look = Gio.Settings.new("org.gnome.desktop.interface")
 
     # Settings
 
@@ -295,6 +305,19 @@ class App(Gtk.Application):
         self.indicator.set_menu(menu)
         self.indicator.set_status(Indicator.IndicatorStatus.ACTIVE)
 
+    def check_badges(self):
+        """A top bar that started before the font was installed shows boxes instead of badges, until the next login."""
+        try:
+            bus = self.get_dbus_connection()
+            pid = bus.call_sync("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "GetConnectionUnixProcessID",
+                                GLib.Variant("(s)", ("org.kde.StatusNotifierWatcher",)), None, Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+            self.badges = os.stat(FONT).st_ctime < start_time(pid)
+        except (GLib.Error, OSError, LookupError, ValueError, AttributeError, StopIteration):
+            pass   # no top bar yet, so ask again later
+
+    def line_name(self, d):
+        return core.badge(d["line"], d["type"], self.look.get_string("color-scheme") == "prefer-dark") if self.badges else d["line"]
+
     def missing(self):
         """What the person has to do before departures can show."""
         if not self.ready:
@@ -308,6 +331,8 @@ class App(Gtk.Application):
 
     def update_bar(self):
         now, missing = time.time(), self.missing()
+        if self.badges is None:
+            self.check_badges()
         two = len(self.watches) > 1
         parts = []
         for w in self.watches:
@@ -328,7 +353,7 @@ class App(Gtk.Application):
             texts = [""] * ROWS
             if w:
                 c, live = w["choice"], self.live.get(w["choice"]["id"])
-                found = [f"{core.minutes(d, now):\u2007>3} min   {core.clock(d)}   {icon(d['type'])} {d['line']}  {core.clean(d['to'])}   {core.status(d)}"
+                found = [f"{core.minutes(d, now):\u2007>3} min   {core.clock(d)}   {icon(d['type'])} {self.line_name(d)}  {core.clean(d['to'])}   {core.status(d)}"
                          for d in core.upcoming(live["departures"] if live else [], c, now)]
                 if live and live["error"]:
                     found.insert(0, f"⚠️ {live['error'].text}")

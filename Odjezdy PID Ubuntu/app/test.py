@@ -39,6 +39,9 @@ g = {"name": "S", "municipality": "", "node": 1, "stops": [{"id": "1/2", "platfo
      "lines": [{"name": "1", "type": "bus", "direction": "Praha,X", "night": False}, {"name": "2", "type": "bus", "direction": "Y", "night": False}]}]}
 new = c.updated(g, {"stop": "S", "id": "1/2", "destinations": "Old", "gtfsIds": ["U1Z2P"], "lines": ["1"], "type": "bus", "hidden": ["1"]})
 check("a saved stop gets new ids and lines, keeps hidden ones", (new["gtfsIds"], new["lines"], new["hidden"], new["destinations"]) == (["U1Z2P_260101"], ["1", "2"], ["1"], "Y"), new)
+b = c.badge("22", "tram", False)
+check("badge", [ord(x) - c.BADGE_START - 64 * 8 for x in b] == [38, 28, 28, 42] and c.badge("B", "metro", True) != c.badge("B", "metro", False), [hex(ord(x)) for x in b])
+check("a name the font can't draw stays plain", c.badge("č1", "bus", False) == "č1" and c.badge("", "bus", False) == "")
 check("short names", c.short_name("Anděl") == "Anděl" and c.short_name("Nádraží Holešovice") == "Nádraží Ho…")
 
 if len(sys.argv) > 1:
@@ -62,7 +65,7 @@ if len(sys.argv) > 1:
         d = c.directions(c.search(name, G)[0])[-1]
         live, t = c.fetch_departures(d["gtfsIds"], None), time.time()
         print(f"LIVE {name} → {d['destinations']}:", "    ".join(x[0] for x in c.bar_texts(c.upcoming(live, choice, t), {"walk": 3, "count": 3}, t)))
-        check(f"live {name}", bool(live))
+        check(f"live {name}", isinstance(live, list))   # empty at night, when the line does not run
     try:
         c.fetch_departures(["U99999Z1P"], None); check("unknown stop", False)
     except c.FetchError as e:
