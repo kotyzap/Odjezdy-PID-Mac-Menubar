@@ -20,6 +20,8 @@ SET UP
 1. Get a free API key at https://api.golemio.cz/api-keys/ and paste it into
    the app. The key stays in your Mac's Keychain.
 2. Search for your stop (accents don't matter) and click the direction.
+   Or type a line number, such as 22, to see its stops. "22 malo" narrows
+   them down.
 3. Untick any lines you don't want.
 
 To change these later, click the departures in the menu bar and choose

@@ -98,6 +98,8 @@ figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
 .route h3 { font-size: 28px; line-height: 1.15; }
 .route li p { margin-top: 8px; max-width: 34em; }
 
+.route img { display: block; max-width: 100%; height: auto; margin-top: 18px; border-radius: 13px; box-shadow: 0 0 0 1px var(--edge), 0 12px 32px rgba(6,26,48,.16); }
+
 .questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
 details { border-bottom: 1px solid var(--edge); }
 summary { padding: 18px 0; font-weight: 600; font-size: 19px; cursor: pointer; }

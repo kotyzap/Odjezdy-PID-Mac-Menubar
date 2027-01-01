@@ -41,6 +41,14 @@ if CommandLine.arguments.count > 1 {
         print("     search \(q) (\(Int(-t.timeIntervalSinceNow * 1000)) ms): \(hits.prefix(3).map(\.name))")
     }
     check("search ignores accents", search("kacerov", in: g).first?.name == "Kačerov")
+    for q in ["22", "s9", "A", "22 malo", "189 TEMPO", "P2"] {
+        let t = Date(); let h = searchLine(q, in: g)
+        print("     line \(q) (\(Int(-t.timeIntervalSinceNow * 1000)) ms): \(h.count) hits, \(h.prefix(3).map { "\($0.stop.name) → \($0.destination) [\($0.direction.platform)]" })")
+        check("line \(q): found, unique rows", !h.isEmpty && Set(h.map(\.id)).count == h.count)
+    }
+    check("line + stop", searchLine("189 tempo", in: g).map(\.destination) == ["Sídliště Lhotka", "Kačerov"])
+    check("a stop name is not a line", searchLine("tempo", in: g).isEmpty && searchLine("andel", in: g).isEmpty)
+    check("unknown line", searchLine("99999", in: g).isEmpty)
     let tempo = search("Tempo", in: g)[0]
     check("Tempo has two directions", tempo.directions.count == 2)
     check("Tempo → Kačerov", tempo.directions.last?.destinations == "Kačerov")

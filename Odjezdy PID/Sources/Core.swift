@@ -94,6 +94,45 @@ func search(_ query: String, in groups: [StopGroup], limit: Int = 60) -> [StopGr
     return hits.sorted { ($0.1 ? 1 : 0, $0.2) > ($1.1 ? 1 : 0, $1.2) }.prefix(limit).map(\.0)
 }
 
+/// A stop and direction where one line leaves.
+struct LineHit: Identifiable {
+    let stop: StopGroup
+    let direction: Direction
+    let line: String
+    let destination: String
+    let type: String
+    var id: String { "\(direction.id) \(type)" }
+}
+
+/// Finds the line that the query starts with, such as "22", "s9" or "22 malo". Words after it filter the stops.
+func searchLine(_ query: String, in groups: [StopGroup]) -> [LineHit] {
+    let q = fold(query).trimmingCharacters(in: .whitespaces)
+    guard !q.isEmpty else { return [] }
+    var hits: [LineHit] = []
+    for g in groups {
+        for s in g.stops {
+            let lines = s.lines.filter { let n = fold($0.name); return q == n || q.hasPrefix(n + " ") }
+            guard let first = lines.first else { continue }
+            let rest = q.dropFirst(fold(first.name).count).trimmingCharacters(in: .whitespaces)
+            guard rest.isEmpty || !search(rest, in: [g]).isEmpty,
+                  let d = g.directions.first(where: { $0.id == s.id }) else { continue }
+            for type in Set(lines.map(\.type)) {
+                var to: [String] = []
+                for l in lines where l.type == type {
+                    let dest = cleanDestination(l.direction)
+                    if dest != g.name && !to.contains(dest) { to.append(dest) }
+                }
+                guard !to.isEmpty else { continue }
+                hits.append(LineHit(stop: g, direction: d, line: first.name, destination: to.joined(separator: " / "), type: type))
+            }
+        }
+    }
+    return hits.sorted {
+        let order = $0.stop.name.localizedStandardCompare($1.stop.name)
+        return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+    }
+}
+
 // MARK: Golemio departures
 
 struct Board: Decodable {

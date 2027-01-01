@@ -60,10 +60,12 @@ final class Model: ObservableObject {
         onChange?()
     }
 
-    func pick(_ stop: StopGroup, _ d: Direction) {
+    /// With `only`, the platform's other lines start unticked.
+    func pick(_ stop: StopGroup, _ d: Direction, only: String? = nil) {
         departures = []; lastSuccess = nil; error = nil
         choice = Choice(stop: stop.name, directionID: d.id, destinations: d.destinations,
-                        gtfsIds: d.gtfsIds, lines: d.lines, type: d.type)
+                        gtfsIds: d.gtfsIds, lines: d.lines, type: d.type,
+                        hidden: only == nil ? [] : d.lines.filter { $0 != only })
         Task { await refresh() }
     }
 
@@ -124,6 +126,20 @@ final class Model: ObservableObject {
 
 // MARK: Settings window
 
+/// The standard field border is nearly invisible on a white window, so this draws a clear one.
+struct InputBox: ViewModifier {
+    @FocusState private var focused: Bool
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(focused ? Color.accentColor : Color.primary.opacity(0.45), lineWidth: focused ? 2 : 1))
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var model: Model
     @State private var query = ""
@@ -160,7 +176,7 @@ struct SettingsView: View {
                 Text("Live departures need a free key. [Get one from Golemio](https://api.golemio.cz/api-keys/), then paste it here. It stays in this Mac's Keychain.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    SecureField("API key", text: $keyText).onSubmit(saveKey)
+                    SecureField("API key", text: $keyText).onSubmit(saveKey).modifier(InputBox())
                     Button("Save key", action: saveKey).disabled(keyText.isEmpty || checking)
                     if model.key != nil { Button("Cancel") { changingKey = false; keyError = nil } }
                 }
@@ -184,16 +200,23 @@ struct SettingsView: View {
             if let c = model.choice {
                 Text("Showing \(c.stop) → \(c.destinations)").foregroundStyle(.secondary)
             }
-            TextField("Search for a stop, such as Tempo or Kačerov", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .onChange(of: query) { new in if new != stop?.name { stop = nil } }
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Stop name or line number, such as Tempo or 189", text: $query)
+                    .onChange(of: query) { new in if new != stop?.name { stop = nil } }
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear search")
+                }
+            }
+            .modifier(InputBox())
             if let e = model.stopsError {
                 HStack { Text(e).foregroundStyle(.red); Button("Try again") { Task { await model.loadStops() } } }
             } else if model.groups.isEmpty {
                 HStack { ProgressView().controlSize(.small); Text("Downloading the stop list…") }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     if let stop { directionRows(stop) } else { stopRows }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,14 +227,25 @@ struct SettingsView: View {
 
     @ViewBuilder private var stopRows: some View {
         let hits = search(query, in: model.groups)
+        let lineHits = searchLine(query, in: model.groups)
+        ForEach(lineHits) { h in
+            row(selected: false, title: "\(icon(forType: h.type)) \(h.stop.name) → \(h.destination)",
+                detail: ["Line \(h.line)", h.direction.platform.isEmpty ? nil : "Platform \(h.direction.platform)",
+                         h.stop.municipality == "Praha" ? nil : h.stop.municipality].compactMap { $0 }.joined(separator: ", ")) {
+                stop = h.stop
+                query = h.stop.name
+                model.pick(h.stop, h.direction, only: h.line)
+            }
+        }
+        if !lineHits.isEmpty && !hits.isEmpty { Text("Stops").font(.headline).padding(.top, 8) }
         ForEach(hits, id: \.stops[0].id) { g in
             row(selected: false, title: g.name, detail: g.municipality == "Praha" ? "" : (g.municipality ?? "")) {
                 stop = g
                 query = g.name
             }
         }
-        if hits.isEmpty && !query.isEmpty && !model.groups.isEmpty {
-            Text("No stop matches “\(query)”.").foregroundStyle(.secondary)
+        if hits.isEmpty && lineHits.isEmpty && !query.isEmpty && !model.groups.isEmpty {
+            Text("No stop or line matches “\(query)”.").foregroundStyle(.secondary)
         }
     }
 
