@@ -66,7 +66,24 @@ h1 { font-size: clamp(52px, 7.4vw, 104px); line-height: .94; letter-spacing: -.0
 #menu hr { margin: 5px 12px; border: 0; border-top: 1px solid var(--edge); }
 .note { margin-top: 10px; padding: 7px 14px; width: fit-content; border-radius: 9px; font-size: 14px; background: var(--paper); }
 
-.shots, .route, .questions { padding: clamp(72px, 10vw, 136px) clamp(20px, 6vw, 96px) 0; }
+#near { margin-top: 10px; padding: 11px 18px; border: 0; border-radius: 11px; background: #0d5499; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+#near:hover { background: #0a437b; } #near:disabled { opacity: .6; cursor: default; }
+#near[hidden] { display: none; }
+
+.shots, .transport, .route, .questions { padding: clamp(72px, 10vw, 136px) clamp(20px, 6vw, 96px) 0; }
+
+figure { margin: 36px 0 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--edge); }
+figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
+
+/* Transport types on a departure board */
+.board { margin: 36px 0 0; padding: 10px clamp(18px, 3vw, 40px); list-style: none; border-radius: 22px; background: #0b2239; color: #fff; }
+.board li { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.6fr) 150px; gap: 20px; align-items: center; padding: 13px 0; }
+.board li + li { border-top: 1px solid rgba(255,255,255,.13); }
+.board i { font-size: 38px; line-height: 1; font-style: normal; }
+.board h3 { font-size: 30px; line-height: 1.1; }
+.board p { color: #b9cde0; }
+.board b { font-weight: 500; color: #ffc53a; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Setup as a line with stops */
 .route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
@@ -84,6 +101,8 @@ h1 { font-size: clamp(52px, 7.4vw, 104px); line-height: .94; letter-spacing: -.0
 .questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
 details { border-bottom: 1px solid var(--edge); }
 summary { padding: 18px 0; font-weight: 600; font-size: 19px; cursor: pointer; }
+details ol { margin: 0 0 14px; padding-left: 1.4em; max-width: 36em; color: var(--soft); }
+details li { padding: 3px 0; }
 details p { padding: 0 0 22px; max-width: 36em; color: var(--soft); }
 
 footer { margin-top: clamp(72px, 10vw, 136px); padding: 32px clamp(20px, 6vw, 96px) 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; font-size: 15px; background: var(--sky); }
@@ -97,5 +116,6 @@ footer { margin-top: clamp(72px, 10vw, 136px); padding: 32px clamp(20px, 6vw, 96
   .map { height: 400px; }
 }
 @media (max-width: 760px) { .menubar nav { visibility: hidden; width: 0; } }
+@media (max-width: 760px) { .board li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 14px; } .board i { font-size: 32px; grid-row: span 2; } .board h3 { font-size: 24px; } .board p { grid-column: 2 / -1; grid-row: 2; font-size: 15px; } }
 @media (max-width: 560px) { #title span:nth-child(2), #clock { display: none; } .menubar a, .menubar button { padding: 0 8px; } #menu li { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .map path { animation: none; } }

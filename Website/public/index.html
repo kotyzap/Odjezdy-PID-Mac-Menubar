@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://odjezdypid.4xs.dev/">
 <meta property="og:title" content="Odjezdy PID – Mac Menubar">
 <meta property="og:description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu. Zdarma. Neoficiální aplikace od 4xs.dev.">
+<meta property="og:image" content="https://odjezdypid.4xs.dev/img/screenshot-cs.png">
 <meta property="og:url" content="https://odjezdypid.4xs.dev/">
 <link rel="icon" href="/img/icon.png">
 <link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,6 +22,7 @@
   <nav>
     <a href="#install"><span lang="cs">Instalace</span><span lang="en">Install</span></a>
     <a href="#questions"><span lang="cs">Otázky</span><span lang="en">Questions</span></a>
+    <a href="https://github.com/kotyzap/Odjezdy-PID-Mac-Menubar">GitHub</a>
   </nav>
   <button id="item" aria-expanded="true" aria-controls="menu"><span id="title"></span></button>
   <button id="lang">EN</button>
@@ -47,7 +49,7 @@
 
   <div class="drop">
     <div id="menu">
-      <p class="dim">Malostranská → Bílá Hora / Královka</p>
+      <p class="dim" id="stop">Malostranská → Bílá Hora / Královka</p>
       <ul id="rows"></ul>
       <hr>
       <p>Refresh<kbd>⌘R</kbd></p>
@@ -56,11 +58,32 @@
       <hr>
       <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
     </div>
-    <p class="note"><span lang="cs">Ukázka s vymyšlenými časy. Klikni na odjezdy v liště nahoře.</span><span lang="en">A demo with made-up times. Click the departures in the bar above.</span></p>
+    <p class="note" id="note"><span lang="cs">Ukázka s vymyšlenými časy. Klikni na odjezdy v liště nahoře.</span><span lang="en">A demo with made-up times. Click the departures in the bar above.</span></p>
+    <button id="near" hidden><span lang="cs">Ukázat živé odjezdy u mě</span><span lang="en">Show live departures near me</span></button>
   </div>
 </section>
 
-<!-- shots -->
+<section class="shots">
+  <h2><span lang="cs">Takhle to vypadá na Macu</span><span lang="en">This is how it looks on a Mac</span></h2>
+  <figure>
+    <img lang="cs" src="/img/screenshot-cs.png" width="1600" height="1000" loading="lazy" alt="Plocha Macu: v liště nahoře jsou tři živé odjezdy tramvají, pod ní otevřený tento web">
+    <img lang="en" src="/img/screenshot-en.png" width="1600" height="1000" loading="lazy" alt="A Mac screen with three live tram departures in the menu bar and this website open below">
+    <figcaption><span lang="cs">Živé odjezdy z Malostranské v pravém horním rohu.</span><span lang="en">Live departures from Malostranská, top right.</span></figcaption>
+  </figure>
+</section>
+
+<section id="transport" class="transport">
+  <h2><span lang="cs">Co v liště jezdí</span><span lang="en">What runs in your menu bar</span></h2>
+  <ul class="board">
+    <li><i aria-hidden="true">🚌</i><h3><span lang="cs">Autobus</span><span lang="en">Bus</span></h3><p><span lang="cs">Městské, příměstské i noční linky</span><span lang="en">City, suburban and night lines</span></p><b>🚌 189 - 8 min</b></li>
+    <li><i aria-hidden="true">🚋</i><h3><span lang="cs">Tramvaj</span><span lang="en">Tram</span></h3><p><span lang="cs">Denní i noční</span><span lang="en">Day and night</span></p><b>🚋 22 - 5 min</b></li>
+    <li><i aria-hidden="true">🚇</i><h3><span lang="cs">Metro</span><span lang="en">Metro</span></h3><p><span lang="cs">Linky A, B a C, každý směr zvlášť</span><span lang="en">Lines A, B and C, one direction at a time</span></p><b>🚇 A - 3 min</b></li>
+    <li><i aria-hidden="true">🚆</i><h3><span lang="cs">Vlak</span><span lang="en">Train</span></h3><p><span lang="cs">Všechny vlaky ze stanice najednou</span><span lang="en">All trains from the station together</span></p><b>🚆 S9 - 12 min</b></li>
+    <li><i aria-hidden="true">🚎</i><h3><span lang="cs">Trolejbus</span><span lang="en">Trolleybus</span></h3><p><span lang="cs">Linky 51 až 59</span><span lang="en">Lines 51 to 59</span></p><b>🚎 58 - 6 min</b></li>
+    <li><i aria-hidden="true">⛴️</i><h3><span lang="cs">Přívoz</span><span lang="en">Ferry</span></h3><p><span lang="cs">Přes Vltavu</span><span lang="en">Across the Vltava</span></p><b>⛴️ P2 - 9 min</b></li>
+    <li><i aria-hidden="true">🚞</i><h3><span lang="cs">Lanovka</span><span lang="en">Funicular</span></h3><p><span lang="cs">Na Petřín</span><span lang="en">Up Petřín hill</span></p><b>🚞 LD - 10 min</b></li>
+  </ul>
+</section>
 
 <section id="install" class="route">
   <div class="intro">
@@ -82,7 +105,7 @@
     </li>
     <li>
       <h3><span lang="cs">Vlož klíč Golemio</span><span lang="en">Paste your Golemio key</span></h3>
-      <p><span lang="cs">Živá data dává pražská platforma Golemio. <a href="https://api.golemio.cz/api-keys/">Vytvoř si klíč zdarma</a> a vlož ho do aplikace.</span><span lang="en">Live data comes from Golemio, Prague's data platform. <a href="https://api.golemio.cz/api-keys/">Create a free key</a> and paste it into the app.</span></p>
+      <p><span lang="cs">Živá data dává pražská platforma Golemio. Klíč je zdarma a vložíš ho do aplikace. <a href="#key">Jak klíč získat</a></span><span lang="en">Live data comes from Golemio, Prague's data platform. The key is free, and you paste it into the app. <a href="#key">How to get a key</a></span></p>
     </li>
     <li>
       <h3><span lang="cs">Vyber zastávku a směr</span><span lang="en">Pick your stop and direction</span></h3>
@@ -94,9 +117,21 @@
 <section id="questions" class="questions">
   <h2><span lang="cs">Otázky</span><span lang="en">Questions</span></h2>
   <div>
-    <details>
-      <summary><span lang="cs">Co všechno umí zobrazit?</span><span lang="en">What can it show?</span></summary>
-      <p><span lang="cs">Autobusy, tramvaje, metro, vlaky, trolejbusy, přívozy i lanovku v systému PID. U vlaků ukazuje celou stanici najednou, protože seznam PID u nich nemá nástupiště.</span><span lang="en">Buses, trams, metro, trains, trolleybuses, ferries and the funicular in the PID network. Train stations show all trains together, because PID's list has no platforms for them.</span></p>
+    <details id="key" open>
+      <summary><span lang="cs">Jak získám klíč Golemio zdarma?</span><span lang="en">How do I get a free Golemio key?</span></summary>
+      <ol lang="cs">
+        <li><a href="https://api.golemio.cz/api-keys/auth/sign-up">Zaregistruj se na Golemiu</a> e-mailem a heslem.</li>
+        <li>Otevři e-mail od Golemia a potvrď registraci.</li>
+        <li><a href="https://api.golemio.cz/api-keys/">Přihlas se</a>, vytvoř nový API klíč a zkopíruj ho celý. Je dlouhý.</li>
+        <li>V aplikaci Odjezdy PID ho vlož do pole „API key“ a klikni na „Save key“.</li>
+      </ol>
+      <ol lang="en">
+        <li><a href="https://api.golemio.cz/api-keys/auth/sign-up">Sign up at Golemio</a> with your email and a password.</li>
+        <li>Open the email from Golemio and confirm your registration.</li>
+        <li><a href="https://api.golemio.cz/api-keys/">Sign in</a>, create a new API key and copy all of it. It's long.</li>
+        <li>In Odjezdy PID, paste it into the “API key” field and click “Save key”.</li>
+      </ol>
+      <p><span lang="cs">Klíč je jen tvůj, nikomu ho neposílej.</span><span lang="en">The key is yours alone, so don't share it.</span></p>
     </details>
     <details>
       <summary><span lang="cs">Proč nevidím spoj, který jede za dvě minuty?</span><span lang="en">Why is a departure in two minutes missing?</span></summary>

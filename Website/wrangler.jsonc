@@ -1,10 +1,18 @@
 {
-	// Odjezdy PID website (public/) → odjezdypid.4xs.dev. Static files only, no Worker code.
+	// Odjezdy PID website → odjezdypid.4xs.dev. public/ is the page, src/worker.js answers /api/departures.
 	"name": "odjezdypid-4xs-dev",
+	"main": "src/worker.js",
 	"compatibility_date": "2026-11-01",
 	"assets": {
 		"directory": "./public"
 	},
+	"ratelimits": [
+		{
+			"name": "LIMIT",
+			"namespace_id": "7501",
+			"simple": { "limit": 12, "period": 10 }
+		}
+	],
 	"routes": [
 		{
 			"pattern": "odjezdypid.4xs.dev",

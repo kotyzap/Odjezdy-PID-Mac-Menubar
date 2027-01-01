@@ -8,12 +8,21 @@ The next departures from your Prague public transport stop, live in the Mac menu
 
 **[Download and setup: odjezdypid.4xs.dev](https://odjezdypid.4xs.dev)**
 
+![Three live tram departures in the Mac menu bar, with the website open below](Website/public/img/screenshot-en.png)
+
 - Shows up to three departures. The open menu lists more, with delays.
 - Works for buses, trams, metro, trains, trolleybuses, ferries and the funicular.
 - Hides departures you can't catch any more. You set the limit.
 - Needs macOS 13 or newer and your own free [Golemio API key](https://api.golemio.cz/api-keys/), which stays in your Mac's Keychain.
 
 The app isn't registered with Apple, so the first launch needs System Settings > Privacy & Security > Open Anyway. It hasn't been tested on an Intel Mac yet.
+
+## Get a free Golemio key
+
+1. [Sign up at Golemio](https://api.golemio.cz/api-keys/auth/sign-up) with your email and a password.
+2. Open the email from Golemio and confirm your registration.
+3. [Sign in](https://api.golemio.cz/api-keys/), create a new API key and copy all of it.
+4. In Odjezdy PID, paste it into the "API key" field and click "Save key".
 
 ## Build
 
@@ -27,7 +36,9 @@ cd "Odjezdy PID"
 
 ## Website
 
-`Website/public` is a static site on Cloudflare Workers. To deploy it, run `npx wrangler deploy` in `Website`.
+The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, run `npx wrangler deploy` in `Website`.
+
+"Live departures near me" finds the nearest stop in the browser and sends only the stop number to `Website/src/worker.js`. It needs a Golemio key as the Worker secret `GOLEMIO_KEY`, and the button stays hidden without it. `python3 stops.py` updates the stop list.
 
 ## Credits
 
