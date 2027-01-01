@@ -126,7 +126,7 @@ final class Model: ObservableObject {
     /// Returns an error text, or nil when the key works and is saved.
     func tryKey(_ text: String) async -> String? {
         let k = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        do { _ = try await fetchDepartures(ids: ["U749Z1P"], key: k) }
+        do { _ = try await fetchDepartures(ids: ["U360Z1P"], key: k) }
         catch FetchError.stopGone {}   // the key was accepted
         catch { return (error as? FetchError ?? .offline).text }
         guard KeyStore.save(k) else { return "The Keychain refused to save the key" }
@@ -373,11 +373,11 @@ extension NSMenuItem {
     }
     static func departure(_ d: Departure, _ now: Date) -> NSMenuItem {
         let p = NSMutableParagraphStyle()
-        p.tabStops = [50, 100, 160].map { NSTextTab(textAlignment: .left, location: $0) }
+        p.tabStops = [50, 74, 124, 184].map { NSTextTab(textAlignment: .left, location: $0) }
         let size = NSFont.menuFont(ofSize: 0).pointSize
         let i = NSMenuItem()
         i.attributedTitle = NSAttributedString(
-            string: "\(clock.string(from: d.leaves))\t\(d.line)\t\(d.minutes(now)) min\t\(cleanDestination(d.trip.headsign)), \(d.status)",
+            string: "\(clock.string(from: d.leaves))\t\(d.icon)\t\(d.line)\t\(d.minutes(now)) min\t\(cleanDestination(d.trip.headsign)), \(d.status)",
             attributes: [.paragraphStyle: p, .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)])
         return i
     }

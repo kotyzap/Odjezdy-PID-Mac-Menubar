@@ -120,6 +120,7 @@ struct InputBox: ViewModifier {
 // MARK: Window
 
 struct SettingsView: View {
+    private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     @ObservedObject var model: Model
     @State private var query = ""
     @State private var stop: StopGroup?
@@ -150,7 +151,7 @@ struct SettingsView: View {
                         Button("Change key") { model.keyPage = true }
                     }
                 }
-                Text("Stops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.")
+                Text("Version \(version). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.\nStops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz).")
                     .font(.caption).foregroundStyle(Style.soft)
             }
             .padding(20)
