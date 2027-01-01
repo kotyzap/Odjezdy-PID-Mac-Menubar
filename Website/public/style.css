@@ -171,12 +171,12 @@ figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
 .command { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #0b2239; color: #fff; }
 .command code { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; } .command button { flex: none; padding: 7px 13px; border: 0; border-radius: 8px; background: rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .command button:hover { background: rgba(255,255,255,.28); } .command .done { background: #00804f; } .command .done::before { content: "✓ "; }
 
-.questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
+.questions h2 { margin-bottom: 20px; }
 details { border-bottom: 1px solid var(--edge); }
 summary { padding: 18px 0; font-weight: 600; font-size: 19px; cursor: pointer; }
-details ol { margin: 0 0 14px; padding-left: 1.4em; max-width: 36em; color: var(--soft); }
+details ol { margin: 0 0 14px; padding-left: 1.4em; color: var(--soft); }
 details li { padding: 3px 0; }
-details p { padding: 0 0 22px; max-width: 36em; color: var(--soft); }
+details p { padding: 0 0 22px; color: var(--soft); }
 
 details .bar { width: fit-content; max-width: 100%; margin-bottom: 16px; padding: 6px 12px; border-radius: 8px; background: var(--sky); color: var(--ink); font-size: 14px; }
 details img { display: block; max-width: 100%; height: auto; margin-bottom: 24px; border-radius: 13px; box-shadow: 0 0 0 1px var(--edge); }
@@ -185,7 +185,7 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
 
 @container (max-width: 860px) {
 
-  .route, .ubuntu, .questions { grid-template-columns: minmax(0, 1fr); }
+  .route, .ubuntu { grid-template-columns: minmax(0, 1fr); }
   .intro { position: static; }
   .stage, .strip { display: none; }
   .route li img { display: block; }
