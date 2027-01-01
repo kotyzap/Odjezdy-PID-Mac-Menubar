@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odjezdy PID – Mac Menubar</title>
+<meta name="description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu. Zdarma. Neoficiální aplikace od 4xs.dev.">
+<link rel="canonical" href="https://odjezdypid.4xs.dev/">
+<meta property="og:title" content="Odjezdy PID – Mac Menubar">
+<meta property="og:description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu. Zdarma. Neoficiální aplikace od 4xs.dev.">
+<meta property="og:url" content="https://odjezdypid.4xs.dev/">
+<link rel="icon" href="/img/icon.png">
+<link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+
+<header class="menubar">
+  <a class="app" href="#top"><img src="/img/icon.png" width="20" height="20" alt="">Odjezdy PID</a>
+  <nav>
+    <a href="#install"><span lang="cs">Instalace</span><span lang="en">Install</span></a>
+    <a href="#questions"><span lang="cs">Otázky</span><span lang="en">Questions</span></a>
+  </nav>
+  <button id="item" aria-expanded="true" aria-controls="menu"><span id="title"></span></button>
+  <button id="lang">EN</button>
+  <button id="theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.500" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  <span id="clock"></span>
+</header>
+
+<main id="top">
+<section class="hero">
+  <svg class="map" viewBox="0 0 1440 800" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <path class="a" pathLength="1" d="M560 860 L840 580 H1060 L1480 160"/>
+    <path class="b" pathLength="1" d="M420 700 H1010 L1180 530 H1480"/>
+    <path class="c" pathLength="1" d="M1480 720 H1290 L980 410 V-40"/>
+    <g class="stops"><circle cx="420" cy="700" r="6"/><circle cx="720" cy="700" r="9"/><circle cx="890" cy="700" r="9"/><circle cx="1340" cy="530" r="9"/><circle cx="1290" cy="350" r="9"/><circle cx="1390" cy="250" r="9"/><circle cx="980" cy="180" r="9"/><circle cx="1380" cy="720" r="9"/></g>
+    <g class="change"><circle cx="1130" cy="580" r="17"/><circle cx="1105" cy="535" r="17"/></g>
+  </svg>
+
+  <div class="pitch">
+    <h1><span lang="cs">Odjezdy máš v liště</span><span lang="en">Your next tram is in the menu bar</span></h1>
+    <p class="lead"><span lang="cs">Odjezdy PID ukazují na Macu tři nejbližší spoje z tvé zastávky. Živě, i se zpožděním.</span><span lang="en">Odjezdy PID shows the next three departures from your Prague stop on your Mac. Live, delays included.</span></p>
+    <a class="download" href="/Odjezdy-PID-1.1.zip" download><span lang="cs">Stáhnout pro Mac</span><span lang="en">Download for Mac</span></a>
+    <p class="small"><span lang="cs">Zdarma. Verze 1.1, 0,4 MB, macOS 13 nebo novější.<br>Neoficiální aplikace od 4xs.dev.</span><span lang="en">Free. Version 1.1, 0.4 MB, macOS 13 or newer.<br>Unofficial app by 4xs.dev.</span></p>
+  </div>
+
+  <div class="drop">
+    <div id="menu">
+      <p class="dim">Malostranská → Bílá Hora / Královka</p>
+      <ul id="rows"></ul>
+      <hr>
+      <p>Refresh<kbd>⌘R</kbd></p>
+      <p>Settings…<kbd>⌘,</kbd></p>
+      <p class="on">Open at login</p>
+      <hr>
+      <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
+    </div>
+    <p class="note"><span lang="cs">Ukázka s vymyšlenými časy. Klikni na odjezdy v liště nahoře.</span><span lang="en">A demo with made-up times. Click the departures in the bar above.</span></p>
+  </div>
+</section>
+
+<!-- shots -->
+
+<section id="install" class="route">
+  <div class="intro">
+    <h2><span lang="cs">Pět zastávek k&nbsp;prvnímu odjezdu</span><span lang="en">Five stops to your first departure</span></h2>
+    <p><span lang="cs">Aplikace je v angličtině. Nastavíš ji jednou a pak už jen koukáš nahoru.</span><span lang="en">You set it up once, and after that you just look up.</span></p>
+  </div>
+  <ol>
+    <li>
+      <h3><span lang="cs">Stáhni a rozbal</span><span lang="en">Download and unzip</span></h3>
+      <p><span lang="cs"><a href="/Odjezdy-PID-1.1.zip" download>Odjezdy-PID-1.1.zip</a> rozbalíš dvojklikem. Aplikaci přetáhni do složky Aplikace.</span><span lang="en">Double-click <a href="/Odjezdy-PID-1.1.zip" download>Odjezdy-PID-1.1.zip</a>, then drag the app to your Applications folder.</span></p>
+    </li>
+    <li>
+      <h3><span lang="cs">Otevři ji a zavři varování</span><span lang="en">Open it and close the warning</span></h3>
+      <p><span lang="cs">macOS ohlásí, že aplikaci nemůže ověřit. Není totiž registrovaná u Applu, což je placená služba.</span><span lang="en">macOS says it can't check the app. That's because it isn't registered with Apple, which is a paid service.</span></p>
+    </li>
+    <li>
+      <h3><span lang="cs">Povol ji v Nastavení systému</span><span lang="en">Allow it in System Settings</span></h3>
+      <p><span lang="cs">Otevři Soukromí a zabezpečení, sjeď dolů a u Odjezdy PID klikni na „Přesto otevřít“.</span><span lang="en">Open Privacy &amp; Security, scroll down and click “Open Anyway” next to Odjezdy PID.</span></p>
+    </li>
+    <li>
+      <h3><span lang="cs">Vlož klíč Golemio</span><span lang="en">Paste your Golemio key</span></h3>
+      <p><span lang="cs">Živá data dává pražská platforma Golemio. <a href="https://api.golemio.cz/api-keys/">Vytvoř si klíč zdarma</a> a vlož ho do aplikace.</span><span lang="en">Live data comes from Golemio, Prague's data platform. <a href="https://api.golemio.cz/api-keys/">Create a free key</a> and paste it into the app.</span></p>
+    </li>
+    <li>
+      <h3><span lang="cs">Vyber zastávku a směr</span><span lang="en">Pick your stop and direction</span></h3>
+      <p><span lang="cs">Hledat můžeš i bez háčků. Linky, které nechceš, odškrtni.</span><span lang="en">You can search without accents. Untick any lines you don't want.</span></p>
+    </li>
+  </ol>
+</section>
+
+<section id="questions" class="questions">
+  <h2><span lang="cs">Otázky</span><span lang="en">Questions</span></h2>
+  <div>
+    <details>
+      <summary><span lang="cs">Co všechno umí zobrazit?</span><span lang="en">What can it show?</span></summary>
+      <p><span lang="cs">Autobusy, tramvaje, metro, vlaky, trolejbusy, přívozy i lanovku v systému PID. U vlaků ukazuje celou stanici najednou, protože seznam PID u nich nemá nástupiště.</span><span lang="en">Buses, trams, metro, trains, trolleybuses, ferries and the funicular in the PID network. Train stations show all trains together, because PID's list has no platforms for them.</span></p>
+    </details>
+    <details>
+      <summary><span lang="cs">Proč nevidím spoj, který jede za dvě minuty?</span><span lang="en">Why is a departure in two minutes missing?</span></summary>
+      <p><span lang="cs">Aplikace skrývá v liště spoje, které už nestihneš. Limit jsou 3 minuty a změníš ho v Settings. V rozbalené nabídce jsou všechny.</span><span lang="en">The menu bar hides departures you can't catch. The limit is 3 minutes, and you can change it in Settings. The open menu lists them all.</span></p>
+    </details>
+    <details>
+      <summary><span lang="cs">Kam aplikace posílá data?</span><span lang="en">Where does the app send data?</span></summary>
+      <p><span lang="cs">Spojuje se jen s api.golemio.cz kvůli odjezdům a s data.pid.cz kvůli seznamu zastávek. Klíč zůstává v Klíčence tvého Macu.</span><span lang="en">It only talks to api.golemio.cz for departures and data.pid.cz for the stop list. Your key stays in your Mac's Keychain.</span></p>
+    </details>
+    <details>
+      <summary><span lang="cs">V liště nic není. Co s tím?</span><span lang="en">Nothing appears in the menu bar. What now?</span></summary>
+      <p><span lang="cs">Lišta je nejspíš plná. Otevři aplikaci znovu a v Settings nastav méně odjezdů.</span><span lang="en">The menu bar is probably full. Open the app again and choose fewer departures in Settings.</span></p>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><span lang="cs">Neoficiální aplikace od <a href="https://www.4xs.dev">4xs.dev</a>. Nepatří ROPID, PID ani Golemiu.</span><span lang="en">Unofficial app by <a href="https://www.4xs.dev">4xs.dev</a>. Not affiliated with ROPID, PID or Golemio.</span></p>
+  <p><span lang="cs">Seznam zastávek: <a href="https://pid.cz/o-systemu/opendata/">PID</a>, CC BY 4.0. Živé odjezdy: <a href="https://golemio.cz">Golemio</a>.</span><span lang="en">Stop list: <a href="https://pid.cz/en/opendata/">PID</a>, CC BY 4.0. Live departures: <a href="https://golemio.cz">Golemio</a>.</span></p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

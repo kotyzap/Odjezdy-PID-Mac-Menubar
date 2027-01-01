@@ -1,0 +1,5 @@
+.DS_Store
+.wrangler/
+/*.zip
+/kacerov.1m.sh
+/Prague Departures*/

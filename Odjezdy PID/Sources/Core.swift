@@ -1,0 +1,202 @@
+// Odjezdy PID - data and logic, no UI. 4xs.dev
+import Foundation
+
+// MARK: PID stop list (https://data.pid.cz/stops/json/stops.json)
+
+struct StopList: Codable {
+    let stopGroups: [StopGroup]
+    /// Without stops that no line uses at the moment.
+    var served: [StopGroup] { stopGroups.filter { g in g.stops.contains { !$0.lines.isEmpty } } }
+}
+
+struct StopGroup: Codable {
+    let name: String
+    let municipality: String?
+    let stops: [Platform]
+}
+
+struct Platform: Codable {
+    let id: String
+    let platform: String?
+    let gtfsIds: [String]
+    let lines: [Line]
+}
+
+struct Line: Codable {
+    let name: String
+    let type: String
+    let direction: String
+    let isNight: Bool?
+}
+
+/// One thing the person can pick: a platform, labelled by where its lines go.
+struct Direction: Identifiable, Hashable {
+    let id: String
+    let platform: String
+    let gtfsIds: [String]
+    let destinations: String
+    let lines: [String]
+    let type: String
+}
+
+func cleanDestination(_ s: String) -> String {
+    let s = s.hasPrefix("Praha,") ? String(s.dropFirst("Praha,".count)) : s
+    return s.replacingOccurrences(of: ",", with: ", ")
+}
+
+extension StopGroup {
+    var directions: [Direction] {
+        let all = stops.compactMap { direction($0, $0.lines) }
+        // Lines that end here only drop people off, so they are not a direction to travel in.
+        let leaving = stops.compactMap { s in
+            direction(s, s.lines.filter { cleanDestination($0.direction) != name })
+        }
+        return (leaving.isEmpty ? all : leaving)
+            .sorted { $0.platform.localizedStandardCompare($1.platform) == .orderedAscending }
+    }
+
+    private func direction(_ stop: Platform, _ lines: [Line]) -> Direction? {
+        guard !lines.isEmpty, !stop.gtfsIds.isEmpty else { return nil }
+        // Name the daytime destinations; most lines first, otherwise in timetable order.
+        let day = lines.filter { $0.isNight != true }
+        var order: [String] = [], count: [String: Int] = [:]
+        for d in (day.isEmpty ? lines : day).map({ cleanDestination($0.direction) }) {
+            if count[d] == nil { order.append(d) }
+            count[d, default: 0] += 1
+        }
+        let ranked = order.enumerated()
+            .sorted { (count[$0.element]!, $1.offset) > (count[$1.element]!, $0.offset) }
+            .map(\.element)
+        // PID lists train stations as one stop without platforms, so there is no direction to choose.
+        let label = stop.platform == nil && lines[0].type == "train" ? "all trains" : ranked.prefix(3).joined(separator: " / ") + (ranked.count > 3 ? " …" : "")
+        var names: [String] = []
+        for l in lines where !names.contains(l.name) { names.append(l.name) }
+        return Direction(id: stop.id, platform: stop.platform ?? "", gtfsIds: stop.gtfsIds,
+                         destinations: label, lines: names, type: lines[0].type)
+    }
+}
+
+func fold(_ s: String) -> String {
+    s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "cs_CZ"))
+}
+
+/// Every typed word must start a word of the stop name. Names starting with the query come first, then busier stops.
+func search(_ query: String, in groups: [StopGroup], limit: Int = 60) -> [StopGroup] {
+    let q = fold(query).trimmingCharacters(in: .whitespaces)
+    let words = q.split(separator: " ")
+    guard !words.isEmpty else { return [] }
+    let hits = groups.compactMap { g -> (StopGroup, Bool, Int)? in
+        let name = fold(g.name)
+        let parts = name.split { !$0.isLetter && !$0.isNumber }
+        guard words.allSatisfy({ w in parts.contains { $0.hasPrefix(w) } }) else { return nil }
+        return (g, name.hasPrefix(q), g.stops.reduce(0) { $0 + $1.lines.count })
+    }
+    return hits.sorted { ($0.1 ? 1 : 0, $0.2) > ($1.1 ? 1 : 0, $1.2) }.prefix(limit).map(\.0)
+}
+
+// MARK: Golemio departures
+
+struct Board: Decodable {
+    let departures: [Departure]
+}
+
+struct Departure: Decodable {
+    struct Times: Decodable { let predicted: Date?; let scheduled: Date }
+    struct Delay: Decodable { let is_available: Bool; let minutes: Int? }
+    struct Route: Decodable { let short_name: String?; let type: Int }
+    struct Trip: Decodable { let headsign: String }
+    let departure_timestamp: Times
+    let delay: Delay
+    let route: Route
+    let trip: Trip
+
+    var line: String { route.short_name ?? "" }
+    var leaves: Date { departure_timestamp.predicted ?? departure_timestamp.scheduled }
+    func minutes(_ now: Date) -> Int { Int((leaves.timeIntervalSince(now) / 60).rounded()) }
+
+    var icon: String {
+        [0: "🚋", 1: "🚇", 2: "🚆", 4: "⛴️", 7: "🚞", 11: "🚎"][route.type] ?? "🚌"
+    }
+    var status: String {
+        guard delay.is_available else { return "timetable" }
+        let m = delay.minutes ?? 0
+        return m > 0 ? "+\(m) min late" : "on time"
+    }
+}
+
+struct Choice: Codable, Equatable {
+    var stop: String
+    var directionID: String
+    var destinations: String
+    var gtfsIds: [String]
+    var lines: [String]
+    var type: String
+    var hidden: [String] = []
+}
+
+func icon(forType t: String) -> String {
+    ["tram": "🚋", "metro": "🚇", "train": "🚆", "ferry": "⛴️", "funicular": "🚞", "trolleybus": "🚎"][t] ?? "🚌"
+}
+
+enum FetchError: Error, Equatable {
+    case badKey, stopGone, http(Int), offline, unreadable
+    var text: String {
+        switch self {
+        case .badKey: return "Golemio rejected the API key"
+        case .stopGone: return "Golemio doesn't know this stop any more. Choose it again."
+        case .http(let c): return "Golemio error \(c)"
+        case .offline: return "No connection"
+        case .unreadable: return "Golemio sent an answer this app can't read"
+        }
+    }
+}
+
+func decodeBoard(_ data: Data) throws -> [Departure] {
+    let d = JSONDecoder()
+    d.dateDecodingStrategy = .iso8601
+    return try d.decode(Board.self, from: data).departures
+}
+
+func fetchDepartures(ids: [String], key: String) async throws -> [Departure] {
+    var c = URLComponents(string: "https://api.golemio.cz/v2/pid/departureboards")!
+    c.queryItems = ids.map { URLQueryItem(name: "ids[]", value: $0) } + [
+        URLQueryItem(name: "skip", value: "canceled"),
+        URLQueryItem(name: "minutesAfter", value: "360"),
+        URLQueryItem(name: "limit", value: "60"),
+    ]
+    var r = URLRequest(url: c.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+    r.setValue(key, forHTTPHeaderField: "X-Access-Token")
+    guard let (data, resp) = try? await URLSession.shared.data(for: r) else { throw FetchError.offline }
+    switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
+    case 200: break
+    case 401, 403: throw FetchError.badKey
+    case 404: throw FetchError.stopGone
+    case let code: throw FetchError.http(code)
+    }
+    guard let list = try? decodeBoard(data) else { throw FetchError.unreadable }
+    return list
+}
+
+// MARK: What the menu bar shows
+
+let clock: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_GB")
+    f.timeZone = TimeZone(identifier: "Europe/Prague")
+    f.dateFormat = "HH:mm"
+    return f
+}()
+
+func upcoming(_ all: [Departure], choice: Choice, now: Date) -> [Departure] {
+    all.filter { !choice.hidden.contains($0.line) && $0.minutes(now) >= 0 }
+        .sorted { $0.leaves < $1.leaves }
+}
+
+func menuBarTitle(_ list: [Departure], type: String, walk: Int, count: Int, now: Date) -> String {
+    let shown = list.filter { $0.minutes(now) >= walk }.prefix(count)
+    if shown.isEmpty { return "\(icon(forType: type)) –" }
+    return shown.map {
+        let m = $0.minutes(now)
+        return "\($0.icon) \($0.line) - " + (m > 60 ? clock.string(from: $0.leaves) : "\(m) min")
+    }.joined(separator: "    ")
+}

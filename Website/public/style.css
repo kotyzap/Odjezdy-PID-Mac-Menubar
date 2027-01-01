@@ -1,0 +1,101 @@
+@font-face { font-family: Sign; font-weight: 600; font-display: swap; src: url(/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Sign; font-weight: 700; font-display: swap; src: url(/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Sign; font-weight: 600; font-display: swap; src: url(/fonts/barlow-semi-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: Sign; font-weight: 700; font-display: swap; src: url(/fonts/barlow-semi-condensed-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F; }
+
+:root {
+  --a: #00985f; --b: #f5b21a; --c: #d5213d;      /* metro lines */
+  --blue: #0d5499; --sky: #dcebf8; --paper: #fff; --ink: #10263c; --soft: #47607a;
+  --glass: rgba(255,255,255,.62); --edge: rgba(16,38,60,.14); --select: #0a66d6;
+  --bar: 36px;
+  color-scheme: light;
+}
+[data-theme=dark] {
+  --a: #15b377; --b: #ffc53a; --c: #f04058;
+  --blue: #7db8f2; --sky: #0c2138; --paper: #081523; --ink: #eaf2fa; --soft: #a3b8cc;
+  --glass: rgba(22,42,64,.66); --edge: rgba(255,255,255,.16); --select: #2b7fe0;
+  color-scheme: dark;
+}
+*, ::before, ::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html:lang(cs) body [lang=en], html:lang(en) body [lang=cs] { display: none; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: Sign, sans-serif; font-weight: 700; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.05; letter-spacing: -.01em; }
+p { margin: 0; }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
+
+/* The page's own Mac menu bar */
+.menubar { position: fixed; z-index: 5; inset: 0 0 auto; height: var(--bar); display: flex; align-items: center; gap: 2px; padding: 0 12px; font-size: 14px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); }
+.menubar a, .menubar button { display: flex; align-items: center; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.menubar a:hover, .menubar button:hover, #item[aria-expanded=true] { background: var(--edge); }
+.menubar .app { gap: 7px; font-weight: 700; padding-left: 4px; }
+.menubar nav { display: flex; margin-right: auto; }
+#title { display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
+#clock { padding: 0 4px 0 8px; font-variant-numeric: tabular-nums; }
+
+/* Desktop wallpaper drawn as a transit map */
+.hero { position: relative; overflow: hidden; min-height: min(100svh, 900px); padding: calc(var(--bar) + 6px) clamp(20px, 6vw, 96px) 72px; background: var(--sky); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; }
+.map { position: absolute; top: 0; right: 0; width: min(100%, 1700px); height: 100%; }
+.map path { fill: none; stroke-width: 20; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: ride 1.6s cubic-bezier(.6,0,.2,1) both; }
+.a { stroke: var(--a); } .b { stroke: var(--b); } .c { stroke: var(--c); }
+.map .b { animation-delay: .15s; } .map .c { animation-delay: .3s; }
+@keyframes ride { from { stroke-dashoffset: 1; } }
+.stops circle { fill: #fff; }
+.change circle { fill: #fff; stroke: #10263c; stroke-width: 6; }
+.pitch { position: relative; z-index: 1; align-self: center; max-width: 590px; }
+h1 { font-size: clamp(52px, 7.4vw, 104px); line-height: .94; letter-spacing: -.02em; }
+.lead { margin: 24px 0 32px; font-size: clamp(18px, 1.6vw, 21px); max-width: 30em; }
+.download { display: inline-block; padding: 15px 28px; border-radius: 14px; background: #0d5499; color: #fff; font-size: 18px; font-weight: 600; text-decoration: none; }
+.download:hover { background: #0a437b; }
+.small { margin-top: 16px; font-size: 15px; color: var(--soft); }
+
+/* The app's menu, as macOS draws it */
+.drop { position: relative; z-index: 1; justify-self: end; width: min(100%, 400px); min-height: 380px; }
+#menu { padding: 6px; border-radius: 13px; background: var(--glass); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); border: 1px solid var(--edge); box-shadow: 0 18px 50px rgba(6,26,48,.28); font-size: 14px; line-height: 1.3; }
+#menu[hidden] { display: none; }
+#menu p, #menu li { display: flex; padding: 5px 12px 5px 24px; border-radius: 7px; }
+#menu ul { margin: 0; padding: 0; list-style: none; }
+#menu li { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#menu li span { flex: 0 0 48px; } #menu li span:nth-child(2) { flex-basis: 34px; } #menu li span:nth-child(3) { flex-basis: 58px; } #menu li span:last-child { flex: 1; }
+#menu li:hover, #menu p:not(.dim):hover { background: var(--select); color: #fff; }
+#menu .dim { font-weight: 600; font-size: 13px; color: var(--soft); }
+#menu kbd { margin-left: auto; font: inherit; opacity: .6; }
+#menu .on { position: relative; } #menu .on::before { content: "✓"; position: absolute; left: 8px; }
+#menu hr { margin: 5px 12px; border: 0; border-top: 1px solid var(--edge); }
+.note { margin-top: 10px; padding: 7px 14px; width: fit-content; border-radius: 9px; font-size: 14px; background: var(--paper); }
+
+.shots, .route, .questions { padding: clamp(72px, 10vw, 136px) clamp(20px, 6vw, 96px) 0; }
+
+/* Setup as a line with stops */
+.route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
+.intro { align-self: start; position: sticky; top: 96px; }
+.intro p { margin-top: 18px; max-width: 26em; color: var(--soft); }
+.route ol { margin: 0; padding: 0; list-style: none; }
+.route li { position: relative; padding: 0 0 46px 62px; }
+.route li::before { content: ""; position: absolute; left: 12px; top: 16px; bottom: -16px; width: 14px; background: var(--c); }
+.route li:last-child { padding-bottom: 0; } .route li:last-child::before { display: none; }
+.route li::after { content: ""; position: absolute; left: 4px; top: 1px; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); border: 6px solid var(--c); }
+.route li:last-child::after { background: var(--c); }
+.route h3 { font-size: 28px; line-height: 1.15; }
+.route li p { margin-top: 8px; max-width: 34em; }
+
+.questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; }
+details { border-bottom: 1px solid var(--edge); }
+summary { padding: 18px 0; font-weight: 600; font-size: 19px; cursor: pointer; }
+details p { padding: 0 0 22px; max-width: 36em; color: var(--soft); }
+
+footer { margin-top: clamp(72px, 10vw, 136px); padding: 32px clamp(20px, 6vw, 96px) 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; font-size: 15px; background: var(--sky); }
+
+@media (max-width: 1080px) {
+  #title span:nth-child(3) { display: none; }
+  .hero, .route, .questions { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-bottom: 48px; min-height: 0; }
+  .drop { order: -1; min-height: 0; width: 100%; max-width: 420px; }
+  .intro { position: static; }
+  .map { height: 400px; }
+}
+@media (max-width: 760px) { .menubar nav { visibility: hidden; width: 0; } }
+@media (max-width: 560px) { #title span:nth-child(2), #clock { display: none; } .menubar a, .menubar button { padding: 0 8px; } #menu li { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .map path { animation: none; } }

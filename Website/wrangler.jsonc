@@ -1,0 +1,14 @@
+{
+	// Odjezdy PID website (public/) → odjezdypid.4xs.dev. Static files only, no Worker code.
+	"name": "odjezdypid-4xs-dev",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./public"
+	},
+	"routes": [
+		{
+			"pattern": "odjezdypid.4xs.dev",
+			"custom_domain": true
+		}
+	]
+}
