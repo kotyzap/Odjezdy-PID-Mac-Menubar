@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs" data-theme="light">
+<html lang="cs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,17 +17,48 @@
 </head>
 <body>
 
-<header class="menubar">
-  <a class="app" href="#top"><img src="/img/icon.png" width="20" height="20" alt="">Odjezdy PID</a>
+<div class="macbook">
+<div class="screen">
+
+<div class="menubar">
+  <p aria-hidden="true"><b>Finder</b><span lang="cs">Soubor</span><span lang="en">File</span><span lang="cs">Úpravy</span><span lang="en">Edit</span><span lang="cs">Zobrazení</span><span lang="en">View</span></p>
+  <button id="item" aria-expanded="true" aria-controls="drop"><span id="title"></span></button>
+  <svg width="26" height="13" viewBox="0 0 26 13" aria-hidden="true"><rect x=".5" y=".5" width="22" height="12" rx="3.500" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="9" rx="2" fill="currentColor"/><path d="M24 4.500v4q1.500-.5 1.500-2t-1.500-2z" fill="currentColor" opacity=".5"/></svg>
+  <span id="clock"></span>
+</div>
+
+<div class="drop" id="drop">
+  <div id="menu">
+    <p class="dim" id="stop">Smíchovské nádraží</p>
+    <ul id="rows"></ul>
+    <hr>
+    <p>Refresh<kbd>⌘R</kbd></p>
+    <p>Settings…<kbd>⌘,</kbd></p>
+    <p class="on">Open at login</p>
+    <hr>
+    <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
+  </div>
+  <p class="note" id="note"><span lang="cs"></span><span lang="en"></span></p>
+  <button id="near" hidden><span lang="cs">Ukázat živé odjezdy u mě</span><span lang="en">Show live departures near me</span></button>
+</div>
+
+<div class="safari">
+<div class="toolbar" aria-hidden="true">
+  <i></i><i></i><i></i>
+  <svg width="44" height="14" viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.500 2.500 7 8 12.500"/><path d="M36 1.500 41.500 7 36 12.500" opacity=".35"/></svg>
+  <span>odjezdypid.4xs.dev</span>
+</div>
+<div class="page" tabindex="-1">
+
+<header class="top">
+  <a class="app" href="#top"><img src="/img/icon.png" width="28" height="28" alt="">Odjezdy PID</a>
   <nav>
     <a href="#install"><span lang="cs">Instalace</span><span lang="en">Install</span></a>
     <a href="#questions"><span lang="cs">Otázky</span><span lang="en">Questions</span></a>
     <a href="https://github.com/kotyzap/Odjezdy-PID-Mac-Menubar">GitHub</a>
   </nav>
-  <button id="item" aria-expanded="true" aria-controls="menu"><span id="title"></span></button>
   <button id="lang">EN</button>
   <button id="theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.500" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M8 1.500a6.500 6.500 0 0 1 0 13z" fill="currentColor"/></svg></button>
-  <span id="clock"></span>
 </header>
 
 <main id="top">
@@ -42,24 +73,11 @@
 
   <div class="pitch">
     <h1><span lang="cs">Odjezdy máš v liště</span><span lang="en">Your next tram is in the menu bar</span></h1>
+    <div>
     <p class="lead"><span lang="cs">Odjezdy PID ukazují na Macu tři nejbližší spoje z tvé zastávky. Živě, i se zpožděním.</span><span lang="en">Odjezdy PID shows the next three departures from your Prague stop on your Mac. Live, delays included.</span></p>
-    <a class="download" href="/Odjezdy-PID-1.1.zip" download><span lang="cs">Stáhnout pro Mac</span><span lang="en">Download for Mac</span></a>
-    <p class="small"><span lang="cs">Zdarma. Verze 1.1, 0,4 MB, macOS 13 nebo novější.<br>Neoficiální aplikace od 4xs.dev.</span><span lang="en">Free. Version 1.1, 0.4 MB, macOS 13 or newer.<br>Unofficial app by 4xs.dev.</span></p>
-  </div>
-
-  <div class="drop">
-    <div id="menu">
-      <p class="dim" id="stop">Malostranská → Bílá Hora / Královka</p>
-      <ul id="rows"></ul>
-      <hr>
-      <p>Refresh<kbd>⌘R</kbd></p>
-      <p>Settings…<kbd>⌘,</kbd></p>
-      <p class="on">Open at login</p>
-      <hr>
-      <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
+    <a class="download" href="/Odjezdy-PID-1.2.zip" download><span lang="cs">Stáhnout pro Mac</span><span lang="en">Download for Mac</span></a>
+    <p class="small"><span lang="cs">Zdarma. Verze 1.2, 0,6 MB, macOS 13 nebo novější.<br>Neoficiální aplikace od 4xs.dev.</span><span lang="en">Free. Version 1.2, 0.6 MB, macOS 13 or newer.<br>Unofficial app by 4xs.dev.</span></p>
     </div>
-    <p class="note" id="note"><span lang="cs">Ukázka s vymyšlenými časy. Klikni na odjezdy v liště nahoře.</span><span lang="en">A demo with made-up times. Click the departures in the bar above.</span></p>
-    <button id="near" hidden><span lang="cs">Ukázat živé odjezdy u mě</span><span lang="en">Show live departures near me</span></button>
   </div>
 </section>
 
@@ -102,7 +120,7 @@
     <li>
      <div>
       <h3><span lang="cs">Stáhni a rozbal</span><span lang="en">Download and unzip</span></h3>
-      <p><span lang="cs"><a href="/Odjezdy-PID-1.1.zip" download>Odjezdy-PID-1.1.zip</a> rozbalíš dvojklikem. Aplikaci přetáhni do složky Aplikace.</span><span lang="en">Double-click <a href="/Odjezdy-PID-1.1.zip" download>Odjezdy-PID-1.1.zip</a>, then drag the app to your Applications folder.</span></p>
+      <p><span lang="cs"><a href="/Odjezdy-PID-1.2.zip" download>Odjezdy-PID-1.2.zip</a> rozbalíš dvojklikem. Aplikaci přetáhni do složky Aplikace.</span><span lang="en">Double-click <a href="/Odjezdy-PID-1.2.zip" download>Odjezdy-PID-1.2.zip</a>, then drag the app to your Applications folder.</span></p>
      </div>
       <img src="/img/step-1.png" width="540" height="212" loading="lazy" alt="Finder window with the Odjezdy PID app and its README">
     </li>
@@ -125,14 +143,14 @@
       <h3><span lang="cs">Vlož klíč Golemio</span><span lang="en">Paste your Golemio key</span></h3>
       <p><span lang="cs">Živá data dává pražská platforma Golemio. Klíč je zdarma a vložíš ho do aplikace. <a href="#key">Jak klíč získat</a></span><span lang="en">Live data comes from Golemio, Prague's data platform. The key is free, and you paste it into the app. <a href="#key">How to get a key</a></span></p>
      </div>
-      <img src="/img/step-4.png" width="460" height="152" loading="lazy" alt="Odjezdy PID settings with an empty API key field">
+      <img src="/img/step-4.png" width="480" height="330" loading="lazy" alt="Odjezdy PID settings with an empty API key field">
     </li>
     <li>
      <div>
       <h3><span lang="cs">Vyber zastávku a směr</span><span lang="en">Pick your stop and direction</span></h3>
-      <p><span lang="cs">Hledat můžeš i bez háčků. Linky, které nechceš, odškrtni.</span><span lang="en">You can search without accents. Untick any lines you don't want.</span></p>
+      <p><span lang="cs">Hledej zastávku i bez háčků, nebo napiš číslo linky. Linku, kterou nechceš, skryješ kliknutím na její číslo.</span><span lang="en">Search for a stop, accents optional, or type a line number. Click a line's number to hide it.</span></p>
      </div>
-      <img src="/img/step-5.png" width="460" height="512" loading="lazy" alt="Odjezdy PID settings showing the directions from Malostranská, with a checkbox for each line">
+      <img src="/img/step-5.png" width="480" height="608" loading="lazy" alt="Odjezdy PID settings showing the directions from Malostranská, with a colored badge for each line">
     </li>
   </ol>
 </section>
@@ -177,5 +195,10 @@
   <p><span lang="cs">Seznam zastávek: <a href="https://pid.cz/o-systemu/opendata/">PID</a>, CC BY 4.0. Živé odjezdy: <a href="https://golemio.cz">Golemio</a>.</span><span lang="en">Stop list: <a href="https://pid.cz/en/opendata/">PID</a>, CC BY 4.0. Live departures: <a href="https://golemio.cz">Golemio</a>.</span></p>
 </footer>
 <script src="/app.js"></script>
+
+</div>
+</div>
+</div>
+</div>
 </body>
 </html>

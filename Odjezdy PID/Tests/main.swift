@@ -46,6 +46,13 @@ if CommandLine.arguments.count > 1 {
         print("     line \(q) (\(Int(-t.timeIntervalSinceNow * 1000)) ms): \(h.count) hits, \(h.prefix(3).map { "\($0.stop.name) → \($0.destination) [\($0.direction.platform)]" })")
         check("line \(q): found, unique rows", !h.isEmpty && Set(h.map(\.id)).count == h.count)
     }
+    for (q, t) in [("P1", "ferry"), ("P2", "ferry"), ("LD", "funicular")] {
+        check("\(q) is a \(t)", searchLine(q, in: g).contains { $0.type == t })
+    }
+    let petrin = search("Petřín LD", in: g).first
+    check("funicular: only the way down from Petřín", petrin?.directions.map(\.destinations) == ["Újezd"], petrin?.directions.map(\.destinations) ?? [])
+    let old = #"{"stop":"Tempo","directionID":"749/2","destinations":"Kačerov","gtfsIds":["U749Z2P"],"lines":["113"],"type":"bus","hidden":["904"]}"#
+    check("reads a choice saved by 1.1", (try? JSONDecoder().decode(Choice.self, from: Data(old.utf8)))?.hidden == ["904"])
     check("line + stop", searchLine("189 tempo", in: g).map(\.destination) == ["Sídliště Lhotka", "Kačerov"])
     check("a stop name is not a line", searchLine("tempo", in: g).isEmpty && searchLine("andel", in: g).isEmpty)
     check("unknown line", searchLine("99999", in: g).isEmpty)
@@ -56,7 +63,7 @@ if CommandLine.arguments.count > 1 {
         for d in s.directions { print("     \(s.name) → \(d.destinations)  [\(d.platform): \(d.lines.joined(separator: " "))]") }
     }
     if let key = ProcessInfo.processInfo.environment["GOLEMIO_KEY"] {
-        for s in ["Tempo", "Anděl", "Praha hlavní nádraží"] {
+        for s in ["Tempo", "Anděl", "Praha hlavní nádraží", "Petřín LD", "V Podbabě"] {
             guard let stop = search(s, in: g).first else { check("found \(s)", false); continue }
             for d in (stop.directions.prefix(2) + stop.directions.suffix(1)) {
                 do {

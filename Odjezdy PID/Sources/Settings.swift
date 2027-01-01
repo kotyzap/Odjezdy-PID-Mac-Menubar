@@ -1,0 +1,375 @@
+// Odjezdy PID - settings window, styled like odjezdypid.4xs.dev. 4xs.dev
+import AppKit
+import SwiftUI
+
+// MARK: Colors and type
+
+private func hex(_ v: Int) -> NSColor {
+    NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+}
+
+private func adaptive(_ light: Int, _ dark: Int) -> Color {
+    Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? hex(dark) : hex(light) })
+}
+
+enum Style {
+    static let metroA = adaptive(0x00985f, 0x15b377), metroB = adaptive(0xf5b21a, 0xffc53a), metroC = adaptive(0xd5213d, 0xf04058)
+    static let sky = adaptive(0xdcebf8, 0x0c2138), paper = adaptive(0xffffff, 0x081523)
+    static let ink = adaptive(0x10263c, 0xeaf2fa), soft = adaptive(0x47607a, 0xa3b8cc)
+    static let accent = adaptive(0x0d5499, 0x2b7fe0), field = adaptive(0x7d93a8, 0x5c7690)
+
+    static func sign(_ size: CGFloat) -> Font { .system(size: size, weight: .bold).width(.condensed) }
+
+    /// Colors that PID uses for each kind of transport, lighter in dark mode where they would disappear.
+    static func line(_ name: String, _ type: String) -> Color {
+        switch type {
+        case "metro": return name == "A" ? metroA : name == "B" ? metroB : metroC
+        case "tram": return adaptive(0x7a0603, 0xc8423e)
+        case "train": return adaptive(0x251e62, 0x6f67c4)
+        case "trolleybus": return adaptive(0x80166f, 0xb84aa6)
+        case "ferry": return adaptive(0x00b3cb, 0x00b3cb)
+        case "funicular": return adaptive(0xc9d022, 0xc9d022)
+        default: return adaptive(0x007da8, 0x1c93bf)
+        }
+    }
+    static func text(_ name: String, _ type: String) -> Color {
+        type == "ferry" || type == "funicular" || (type == "metro" && name == "B") ? .black : .white
+    }
+}
+
+// MARK: Parts
+
+/// Three metro lines crossing the top of the window.
+struct MetroMap: View {
+    var body: some View {
+        Canvas { ctx, size in
+            func line(_ color: Color, _ points: [(CGFloat, CGFloat)]) {
+                var p = Path()
+                p.addLines(points.map { CGPoint(x: size.width - $0.0, y: $0.1) })
+                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+            }
+            func stop(_ x: CGFloat, _ y: CGFloat, change: Bool = false) {
+                let r: CGFloat = change ? 7.5 : 2.5
+                let dot = Path(ellipseIn: CGRect(x: size.width - x - r, y: y - r, width: 2 * r, height: 2 * r))
+                ctx.fill(dot, with: .color(.white))
+                if change { ctx.stroke(dot, with: .color(Color(nsColor: hex(0x10263c))), lineWidth: 2.5) }
+            }
+            line(Style.metroA, [(178, 122), (120, 64), (96, 64), (-10, -42)])
+            line(Style.metroB, [(168, 90), (122, 90), (72, 40), (-10, 40)])
+            line(Style.metroC, [(-10, 92), (50, 92), (158, -16)])
+            for (x, y) in [(160, 104), (133, 77), (24, 40), (22, 92), (128, 14)] as [(CGFloat, CGFloat)] { stop(x, y) }
+            stop(96, 64, change: true)
+            stop(72, 40, change: true)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A line number in its PID color.
+struct Badge: View {
+    let name: String, type: String
+    var on = true
+    var body: some View {
+        Text(name)
+            .font(Style.sign(14)).lineLimit(1).minimumScaleFactor(0.6)
+            .strikethrough(!on)
+            .foregroundStyle(on ? Style.text(name, type) : Style.soft)
+            .padding(.horizontal, 5)
+            .frame(width: 44, height: 24)
+            .background(on ? Style.line(name, type) : .clear, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(on ? .clear : Style.field))
+    }
+}
+
+/// One stop on a vertical line. Rows without spacing between them join into one line.
+struct Rail: View {
+    let color: Color
+    var up = true, down = true, filled = false, stop = true
+    var body: some View {
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                Rectangle().fill(up ? color : .clear).frame(height: 12)
+                Rectangle().fill(down ? color : .clear)
+            }
+            .frame(width: 7)
+            if stop {
+                Circle().fill(filled ? color : Style.paper)
+                    .overlay(Circle().strokeBorder(color, lineWidth: 3.5))
+                    .frame(width: 16, height: 16).padding(.top, 4)
+            }
+        }
+        .frame(width: 18)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The standard field border is nearly invisible on a white window, so this draws a clear one.
+struct InputBox: ViewModifier {
+    @FocusState private var focused: Bool
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(Style.paper, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(focused ? Style.accent : Style.field, lineWidth: focused ? 2 : 1))
+    }
+}
+
+// MARK: Window
+
+struct SettingsView: View {
+    @ObservedObject var model: Model
+    @State private var query = ""
+    @State private var stop: StopGroup?
+    @State private var keyText = ""
+    @State private var keyError: String?
+    @State private var checking = false
+    @State private var changingKey = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("Odjezdy PID Menubar").font(Style.sign(30))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .padding(.horizontal, 20).padding(.bottom, 14)
+                .frame(height: 108)
+                .background(MetroMap())
+                .background(Style.sky)
+            VStack(alignment: .leading, spacing: 16) {
+                if model.key == nil || changingKey { keyForm }
+                if let c = model.choice { current(c) }
+                searchSection
+                Divider()
+                options
+                if model.key != nil && !changingKey {
+                    HStack {
+                        Label("Golemio key saved", systemImage: "checkmark.circle.fill").foregroundStyle(Style.metroA)
+                        Spacer()
+                        Button("Change key") { changingKey = true }
+                    }
+                }
+                Text("Stops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.")
+                    .font(.caption).foregroundStyle(Style.soft)
+            }
+            .padding(20)
+        }
+        .foregroundStyle(Style.ink)
+        .tint(Style.accent)
+        .background(Style.paper)
+        .frame(width: 480)
+        .frame(minHeight: 680, idealHeight: 800, maxHeight: .infinity)
+        .ignoresSafeArea()
+    }
+
+    // MARK: Key
+
+    private var keyForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your Golemio key").font(Style.sign(20))
+            Text("Live departures need a free key. [Get one from Golemio](https://api.golemio.cz/api-keys/), then paste it here. It stays in this Mac's Keychain.")
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                SecureField("API key", text: $keyText).onSubmit(saveKey).modifier(InputBox())
+                Button("Save key", action: saveKey).buttonStyle(.borderedProminent).controlSize(.large)
+                    .disabled(keyText.isEmpty || checking)
+                if model.key != nil { Button("Cancel") { changingKey = false; keyError = nil }.controlSize(.large) }
+            }
+            if let keyError { Text(keyError).foregroundStyle(Style.metroC) }
+        }
+    }
+
+    private func saveKey() {
+        checking = true
+        Task {
+            keyError = await model.tryKey(keyText)
+            checking = false
+            if keyError == nil { keyText = ""; changingKey = false }
+        }
+    }
+
+    // MARK: The chosen direction
+
+    private func current(_ c: Choice) -> some View {
+        let color = Style.line(c.lines.first ?? "", c.type)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Rail(color: color, up: false)
+                        Text(c.stop).font(Style.sign(20)).padding(.bottom, 8)
+                    }
+                    HStack(alignment: .top, spacing: 10) {
+                        Rail(color: color, down: false, filled: true)
+                        Text(c.destinations).font(Style.sign(16)).foregroundStyle(Style.soft).padding(.top, 2)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(icon(forType: c.type)).font(.system(size: 42)).accessibilityHidden(true)
+            }
+            if c.lines.count > 1 {
+                badges(c.lines) { line in
+                    let on = !c.hidden.contains(line)
+                    Button {
+                        if on { model.choice?.hidden.append(line) } else { model.choice?.hidden.removeAll { $0 == line } }
+                    } label: { Badge(name: line, type: c.lineTypes?[line] ?? c.type, on: on) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Line \(line)").accessibilityValue(on ? "shown" : "hidden")
+                        .help(on ? "Hide line \(line)" : "Show line \(line)")
+                }
+                Text("Click a line to hide or show it.").font(.caption).foregroundStyle(Style.soft)
+            }
+        }
+    }
+
+    private func badges<V: View>(_ lines: [String], @ViewBuilder _ one: @escaping (String) -> V) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44, maximum: 44), spacing: 5)], alignment: .leading, spacing: 5) {
+            ForEach(lines, id: \.self, content: one)
+        }
+    }
+
+    // MARK: Search
+
+    private var searchSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(model.choice == nil ? "Choose your stop" : "Choose another stop").font(Style.sign(20))
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(Style.soft)
+                TextField("Stop name or line number, such as Tempo or 189", text: $query)
+                    .onChange(of: query) { new in if new != stop?.name { stop = nil } }
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(Style.soft).accessibilityLabel("Clear search")
+                }
+            }
+            .modifier(InputBox())
+            if let e = model.stopsError {
+                HStack { Text(e).foregroundStyle(Style.metroC); Button("Try again") { Task { await model.loadStops() } } }
+            } else if model.groups.isEmpty {
+                HStack { ProgressView().controlSize(.small); Text("Downloading the stop list…") }
+            }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if let stop { directionRows(stop) } else { results }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private var results: some View {
+        let stops = search(query, in: model.groups)
+        let hits = searchLine(query, in: model.groups)
+        // A few numbers, such as P2, are both a train and a ferry.
+        ForEach(Array(Set(hits.map(\.type))).sorted(), id: \.self) { type in
+            lineRows(hits.filter { $0.type == type })
+        }
+        if !hits.isEmpty && !stops.isEmpty { Text("Stops").font(Style.sign(16)).padding(.top, 12).padding(.bottom, 4) }
+        ForEach(stops, id: \.stops[0].id) { g in
+            Button { stop = g; query = g.name } label: {
+                HStack(spacing: 8) {
+                    Text(g.name).fontWeight(.medium)
+                    Text(g.types.map(icon(forType:)).joined())
+                    Spacer()
+                    Text(place(g)).font(.caption).foregroundStyle(Style.soft)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Style.soft)
+                }
+                .padding(.vertical, 6).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        if stops.isEmpty && hits.isEmpty && !query.isEmpty && !model.groups.isEmpty {
+            Text("No stop or line matches “\(query)”.").foregroundStyle(Style.soft)
+        }
+    }
+
+    private func place(_ g: StopGroup) -> String { g.municipality == "Praha" ? "" : g.municipality ?? "" }
+
+    /// The line drawn as on a metro map, with the directions you can take from each stop.
+    @ViewBuilder private func lineRows(_ hits: [LineHit]) -> some View {
+        if let first = hits.first {
+            HStack {
+                Text(icon(forType: first.type)).font(.title2)
+                Badge(name: first.line, type: first.type)
+                Text("Stops from A to Z").font(.caption).foregroundStyle(Style.soft)
+            }
+            .padding(.top, 4).padding(.bottom, 8)
+        }
+        ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
+            let newStop = i == 0 || hits[i - 1].stop.stops[0].id != h.stop.stops[0].id
+            let on = model.choice?.directionID == h.direction.id
+            Button { model.pick(h.stop, h.direction, only: h.line) } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Rail(color: Style.line(h.line, h.type), up: i > 0, down: i < hits.count - 1, filled: on, stop: newStop)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if newStop {
+                            HStack { Text(h.stop.name).fontWeight(.medium); Spacer(); Text(place(h.stop)).font(.caption).foregroundStyle(Style.soft) }
+                        }
+                        HStack { Text("→ \(h.destination)").foregroundStyle(Style.accent); if on { Image(systemName: "checkmark").foregroundStyle(Style.metroA) } }
+                    }
+                    .padding(.top, newStop ? 4 : 0).padding(.bottom, 5)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(h.stop.name) to \(h.destination)")
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+
+    private func directionRows(_ g: StopGroup) -> some View {
+        ForEach(g.directions) { d in
+            let on = model.choice?.directionID == d.id
+            Button { if !on { model.pick(g, d) } } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Text(icon(forType: d.type)).font(.title2)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("→ \(d.destinations)").fontWeight(.medium)
+                            Spacer()
+                            if on { Image(systemName: "checkmark").foregroundStyle(Style.metroA) }
+                            if !d.platform.isEmpty { Text("Platform \(d.platform)").font(.caption).foregroundStyle(Style.soft) }
+                        }
+                        badges(d.lines) { Badge(name: $0, type: d.types[$0] ?? d.type) }
+                    }
+                }
+                .padding(.vertical, 9).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(g.name) to \(d.destinations), lines \(d.lines.joined(separator: ", "))")
+            .accessibilityAddTraits(on ? .isSelected : [])
+            Divider()
+        }
+    }
+
+    // MARK: Options
+
+    private var options: some View {
+        VStack(spacing: 12) {
+            option("figure.walk", Style.accent, "Hide departures sooner than", "So you only see the ones you can catch",
+                   value: "\(model.walk) min", $model.walk, 0...30)
+            option("menubar.rectangle", Style.metroC, "Departures in the menu bar", "Show fewer if your menu bar is full",
+                   value: "\(model.count)", $model.count, 1...3)
+        }
+    }
+
+    private func option(_ symbol: String, _ color: Color, _ title: String, _ detail: String,
+                        value: String, _ number: Binding<Int>, _ range: ClosedRange<Int>) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(color, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).fontWeight(.medium)
+                Text(detail).font(.caption).foregroundStyle(Style.soft)
+            }
+            Spacer()
+            Text(value).font(Style.sign(18))
+            Stepper(title, value: number, in: range).labelsHidden().accessibilityValue(value)
+        }
+    }
+}

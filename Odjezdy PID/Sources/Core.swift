@@ -6,11 +6,17 @@ import Foundation
 struct StopList: Codable {
     let stopGroups: [StopGroup]
     /// Without stops that no line uses at the moment.
-    var served: [StopGroup] { stopGroups.filter { g in g.stops.contains { !$0.lines.isEmpty } } }
+    var served: [StopGroup] {
+        stopGroups.filter { g in g.stops.contains { !$0.lines.isEmpty } }.map { g in
+            var g = g
+            g.name = g.name.replacingOccurrences(of: "  ", with: " ")   // "Újezd  LD"
+            return g
+        }
+    }
 }
 
 struct StopGroup: Codable {
-    let name: String
+    var name: String
     let municipality: String?
     let stops: [Platform]
 }
@@ -37,6 +43,7 @@ struct Direction: Identifiable, Hashable {
     let destinations: String
     let lines: [String]
     let type: String
+    let types: [String: String]   // by line
 }
 
 func cleanDestination(_ s: String) -> String {
@@ -45,11 +52,20 @@ func cleanDestination(_ s: String) -> String {
 }
 
 extension StopGroup {
+    /// Kinds of transport that stop here, rail first.
+    var types: [String] {
+        let here = Set(stops.flatMap { $0.lines.map(\.type) })
+        return ["metro", "tram", "train", "bus", "trolleybus", "ferry", "funicular"].filter(here.contains)
+    }
+
+    /// The funicular's stops are named "Petřín LD", but its destination is just "Petřín".
+    func isHere(_ destination: String) -> Bool { destination == name || destination + " LD" == name }
+
     var directions: [Direction] {
         let all = stops.compactMap { direction($0, $0.lines) }
         // Lines that end here only drop people off, so they are not a direction to travel in.
         let leaving = stops.compactMap { s in
-            direction(s, s.lines.filter { cleanDestination($0.direction) != name })
+            direction(s, s.lines.filter { !isHere(cleanDestination($0.direction)) })
         }
         return (leaving.isEmpty ? all : leaving)
             .sorted { $0.platform.localizedStandardCompare($1.platform) == .orderedAscending }
@@ -72,7 +88,8 @@ extension StopGroup {
         var names: [String] = []
         for l in lines where !names.contains(l.name) { names.append(l.name) }
         return Direction(id: stop.id, platform: stop.platform ?? "", gtfsIds: stop.gtfsIds,
-                         destinations: label, lines: names, type: lines[0].type)
+                         destinations: label, lines: names, type: lines[0].type,
+                         types: Dictionary(lines.map { ($0.name, $0.type) }) { a, _ in a })
     }
 }
 
@@ -120,7 +137,7 @@ func searchLine(_ query: String, in groups: [StopGroup]) -> [LineHit] {
                 var to: [String] = []
                 for l in lines where l.type == type {
                     let dest = cleanDestination(l.direction)
-                    if dest != g.name && !to.contains(dest) { to.append(dest) }
+                    if !g.isHere(dest) && !to.contains(dest) { to.append(dest) }
                 }
                 guard !to.isEmpty else { continue }
                 hits.append(LineHit(stop: g, direction: d, line: first.name, destination: to.joined(separator: " / "), type: type))
@@ -170,6 +187,7 @@ struct Choice: Codable, Equatable {
     var gtfsIds: [String]
     var lines: [String]
     var type: String
+    var lineTypes: [String: String]?   // missing in choices saved by version 1.1
     var hidden: [String] = []
 }
 

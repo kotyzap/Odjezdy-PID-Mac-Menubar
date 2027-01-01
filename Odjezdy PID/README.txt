@@ -22,7 +22,7 @@ SET UP
 2. Search for your stop (accents don't matter) and click the direction.
    Or type a line number, such as 22, to see its stops. "22 malo" narrows
    them down.
-3. Untick any lines you don't want.
+3. Click a line's number to hide it.
 
 To change these later, click the departures in the menu bar and choose
 Settings. If you don't see them, the menu bar is full: open the app again

@@ -16,7 +16,7 @@ export default {
     // The menu bar app uses the same key, so the website takes at most half of its limit.
     const { success } = await env.LIMIT.limit({ key: 'golemio' });
     if (!success) return new Response('Busy', { status: 429 });
-    const r = await fetch(`https://api.golemio.cz/v2/pid/departureboards?aswIds[]=${stop}&skip=canceled&minutesAfter=120&limit=8`, {
+    const r = await fetch(`https://api.golemio.cz/v2/pid/departureboards?aswIds[]=${stop}&skip=canceled&minutesAfter=120&limit=40`, {
       headers: { 'X-Access-Token': env.GOLEMIO_KEY },
     });
     if (!r.ok) return new Response('Golemio error', { status: 502 });

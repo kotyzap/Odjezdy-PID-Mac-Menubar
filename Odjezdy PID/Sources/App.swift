@@ -64,7 +64,7 @@ final class Model: ObservableObject {
     func pick(_ stop: StopGroup, _ d: Direction, only: String? = nil) {
         departures = []; lastSuccess = nil; error = nil
         choice = Choice(stop: stop.name, directionID: d.id, destinations: d.destinations,
-                        gtfsIds: d.gtfsIds, lines: d.lines, type: d.type,
+                        gtfsIds: d.gtfsIds, lines: d.lines, type: d.type, lineTypes: d.types,
                         hidden: only == nil ? [] : d.lines.filter { $0 != only })
         Task { await refresh() }
     }
@@ -120,180 +120,6 @@ final class Model: ObservableObject {
             }.value
         } catch {
             if groups.isEmpty { stopsError = "Couldn't download the PID stop list." }
-        }
-    }
-}
-
-// MARK: Settings window
-
-/// The standard field border is nearly invisible on a white window, so this draws a clear one.
-struct InputBox: ViewModifier {
-    @FocusState private var focused: Bool
-    func body(content: Content) -> some View {
-        content
-            .textFieldStyle(.plain)
-            .focused($focused)
-            .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(focused ? Color.accentColor : Color.primary.opacity(0.45), lineWidth: focused ? 2 : 1))
-    }
-}
-
-struct SettingsView: View {
-    @ObservedObject var model: Model
-    @State private var query = ""
-    @State private var stop: StopGroup?
-    @State private var keyText = ""
-    @State private var keyError: String?
-    @State private var checking = false
-    @State private var changingKey = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            keySection
-            Divider()
-            stopSection
-            Divider()
-            options
-            Text("Stops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .padding(20)
-        .frame(width: 460, height: 620, alignment: .top)
-    }
-
-    @ViewBuilder private var keySection: some View {
-        if model.key != nil && !changingKey {
-            HStack {
-                Label("Golemio key saved", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                Spacer()
-                Button("Change key") { changingKey = true }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your Golemio key").font(.headline)
-                Text("Live departures need a free key. [Get one from Golemio](https://api.golemio.cz/api-keys/), then paste it here. It stays in this Mac's Keychain.")
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    SecureField("API key", text: $keyText).onSubmit(saveKey).modifier(InputBox())
-                    Button("Save key", action: saveKey).disabled(keyText.isEmpty || checking)
-                    if model.key != nil { Button("Cancel") { changingKey = false; keyError = nil } }
-                }
-                if let keyError { Text(keyError).foregroundStyle(.red) }
-            }
-        }
-    }
-
-    private func saveKey() {
-        checking = true
-        Task {
-            keyError = await model.tryKey(keyText)
-            checking = false
-            if keyError == nil { keyText = ""; changingKey = false }
-        }
-    }
-
-    @ViewBuilder private var stopSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Stop and direction").font(.headline)
-            if let c = model.choice {
-                Text("Showing \(c.stop) → \(c.destinations)").foregroundStyle(.secondary)
-            }
-            HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Stop name or line number, such as Tempo or 189", text: $query)
-                    .onChange(of: query) { new in if new != stop?.name { stop = nil } }
-                if !query.isEmpty {
-                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear search")
-                }
-            }
-            .modifier(InputBox())
-            if let e = model.stopsError {
-                HStack { Text(e).foregroundStyle(.red); Button("Try again") { Task { await model.loadStops() } } }
-            } else if model.groups.isEmpty {
-                HStack { ProgressView().controlSize(.small); Text("Downloading the stop list…") }
-            }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    if let stop { directionRows(stop) } else { stopRows }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: .infinity)
-        }
-    }
-
-    @ViewBuilder private var stopRows: some View {
-        let hits = search(query, in: model.groups)
-        let lineHits = searchLine(query, in: model.groups)
-        ForEach(lineHits) { h in
-            row(selected: false, title: "\(icon(forType: h.type)) \(h.stop.name) → \(h.destination)",
-                detail: ["Line \(h.line)", h.direction.platform.isEmpty ? nil : "Platform \(h.direction.platform)",
-                         h.stop.municipality == "Praha" ? nil : h.stop.municipality].compactMap { $0 }.joined(separator: ", ")) {
-                stop = h.stop
-                query = h.stop.name
-                model.pick(h.stop, h.direction, only: h.line)
-            }
-        }
-        if !lineHits.isEmpty && !hits.isEmpty { Text("Stops").font(.headline).padding(.top, 8) }
-        ForEach(hits, id: \.stops[0].id) { g in
-            row(selected: false, title: g.name, detail: g.municipality == "Praha" ? "" : (g.municipality ?? "")) {
-                stop = g
-                query = g.name
-            }
-        }
-        if hits.isEmpty && lineHits.isEmpty && !query.isEmpty && !model.groups.isEmpty {
-            Text("No stop or line matches “\(query)”.").foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder private func directionRows(_ g: StopGroup) -> some View {
-        ForEach(g.directions) { d in
-            let on = model.choice?.stop == g.name && model.choice?.directionID == d.id
-            row(selected: on, title: "\(icon(forType: d.type)) \(g.name) → \(d.destinations)",
-                detail: (d.platform.isEmpty ? "" : "Platform \(d.platform): ") + d.lines.joined(separator: ", ")) {
-                if !on { model.pick(g, d) }
-            }
-            if on && d.lines.count > 1 { lineToggles(d) }
-        }
-    }
-
-    private func lineToggles(_ d: Direction) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), alignment: .leading)], alignment: .leading) {
-            ForEach(d.lines, id: \.self) { line in
-                Toggle(line, isOn: Binding(
-                    get: { !(model.choice?.hidden.contains(line) ?? false) },
-                    set: { show in
-                        if show { model.choice?.hidden.removeAll { $0 == line } } else { model.choice?.hidden.append(line) }
-                    }))
-            }
-        }
-        .padding(.leading, 28).padding(.vertical, 4)
-    }
-
-    private func row(selected: Bool, title: String, detail: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(alignment: .firstTextBaseline) {
-                Image(systemName: selected ? "checkmark" : "chevron.right").frame(width: 16).foregroundStyle(.secondary)
-                VStack(alignment: .leading) {
-                    Text(title)
-                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary) }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var options: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Stepper("Hide departures sooner than \(model.walk) min", value: $model.walk, in: 0...30)
-            Stepper("Show \(model.count) in the menu bar", value: $model.count, in: 1...3)
         }
     }
 }
@@ -401,8 +227,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
             w.title = "Odjezdy PID"
-            w.styleMask = [.titled, .closable]
+            w.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
             w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 480, height: min(800, (NSScreen.main?.visibleFrame.height ?? 800) - 40)))
             w.center()
             window = w
         }
