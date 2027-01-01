@@ -38,7 +38,7 @@ const range = { walk: [0, 30], count: [1, 3] };
 const badge = (el, line, type) => { el.textContent = line; el.className = `badge t${type}${type === 1 ? line : ''}`; return el; };
 // How many departures fit beside the notch or on a phone.
 function fit() {
-  const w = $('.screen').clientWidth;
+  const w = $('.menubar').clientWidth;
   range.count[1] = w > 1180 ? 3 : w > 350 ? 2 : 1;
   return Math.min(set.count, range.count[1]);
 }
@@ -214,7 +214,7 @@ $('#near').onclick = async () => {
   }
 };
 
-const item = $('#item'), menu = $('#drop'), pointer = $('#pointer'), page = $('.page');
+const item = $('#item'), menu = $('#drop'), pointer = $('#pointer');
 const show = (open, settings = false) => {
   menu.classList.remove('waiting');
   pointer.setAttribute('hidden', '');
@@ -236,7 +236,7 @@ $('#quit').onclick = $('#close').onclick = () => { show(false); item.focus({ pre
 $('#settings').onclick = e => { if (e.target.closest('a')) show(false); };
 addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
 
-// On a big window the page is inside the MacBook and scrolls there, from anywhere on the page. Same size as in style.css.
+// On a big window the MacBook fills the first screen and the rest of the page is below it. Same size as in style.css.
 const framed = matchMedia('(min-width: 1100px) and (min-height: 680px)');
 const place = () => framed.matches ? $('.safari').before(menu) : $('.hero').prepend(menu);
 framed.onchange = place;
@@ -252,10 +252,10 @@ async function intro() {
   if (played || !menu.classList.contains('waiting')) return;
   if (document.hidden) return document.addEventListener('visibilitychange', intro, { once: true });
   played = true;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !framed.matches && scrollY > 100) return show(true);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || scrollY > 100) return show(true);
   pointer.removeAttribute('hidden');
   const at = (x, y, size = 1) => `translate(${x}px, ${y}px) scale(${size})`, box = item.getBoundingClientRect();
-  const x = box.left + box.width / 2, y = box.top + box.height / 2, from = at(innerWidth * .3, innerHeight * .8);
+  const x = box.left + box.width / 2, y = box.top + box.height / 2 + (framed.matches ? scrollY : 0), from = at(innerWidth * .3, innerHeight * .8);
   const move = (frames, duration, easing = 'ease-out') => pointer.animate(frames, { duration, easing, fill: 'forwards' }).finished;
   await move([{ transform: from, opacity: 0 }, { transform: from, opacity: 1, offset: .15 }, { transform: at(x, y), opacity: 1 }], 1900, 'cubic-bezier(.5, 0, .2, 1)');
   await move([{ transform: at(x, y) }, { transform: at(x, y, .7) }], 180);
@@ -274,17 +274,6 @@ async function intro() {
   await move([{ transform: at(x, y), opacity: 1 }, { transform: at(x - 260, y + 200), opacity: 0 }], 900, 'ease-in');
   pointer.setAttribute('hidden', '');
 }
-let aside = false;   // closed by scrolling, so it comes back at the top
-page.onscroll = () => {
-  if (page.scrollTop > 40 && !menu.hidden) { show(false); aside = true; }
-  else if (page.scrollTop < 5 && aside) { show(true); aside = false; }
-};
-addEventListener('wheel', e => {
-  if (framed.matches && !page.contains(e.target)) page.scrollBy({ top: e.deltaY * (e.deltaMode ? 16 : 1), behavior: 'instant' });
-}, { passive: true });
-const focus = () => { if (document.activeElement === document.body) page.focus({ preventScroll: true }); };
-addEventListener('click', focus);
-focus();
 
 // Install steps: the text on the right and the pictures on the left point at each other.
 const steps = [...document.querySelectorAll('.route li')], thumbs = [...document.querySelectorAll('.strip button')];

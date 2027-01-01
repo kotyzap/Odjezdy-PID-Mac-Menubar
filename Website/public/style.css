@@ -38,11 +38,12 @@ a { color: var(--blue); text-underline-offset: 3px; }
 .menubar button:hover, #item[aria-expanded=true] { background: var(--edge); }
 #title { display: flex; gap: 14px; } #title > span { display: grid; } #title > span > span { grid-area: 1 / 1; } #title .off { visibility: hidden; }
 #title, #clock { font-variant-numeric: tabular-nums; }
-.screen { container-type: inline-size; }
+.macbook, .screen { display: contents; }   /* so that the menu bar stays on top of the whole page */
 .toolbar { display: none; }
-.page { container-type: inline-size; background: var(--paper); outline: none; }
+.page, .more { container-type: inline-size; background: var(--paper); }
+.next { display: none; }
 #lang { font-weight: 600; }
-@container (max-width: 480px) { .menubar { gap: 2px; } .menubar p { visibility: hidden; width: 0; } .menubar > svg { display: none; } #clock { padding-left: 6px; } }
+@media (max-width: 480px) { .menubar { gap: 2px; } .menubar p { visibility: hidden; width: 0; } .menubar > svg { display: none; } #clock { padding-left: 6px; } }
 
 .top { display: flex; align-items: center; gap: 4px; padding: 10px var(--side); font-size: 16px; background: var(--sky); }
 .top a { display: flex; align-items: center; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
@@ -196,22 +197,30 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
 @container (max-width: 420px) { #rows span:nth-child(5), .bar-bottom kbd { display: none; } .head svg { right: -62px; } .row { gap: 8px; } .row b { font-size: 12px; } .seg button { padding: 3px 6px; } }
 /* MacBook Air, seen from the front: the lid with its notch, then the edge of the base. Same size as in app.js. */
 @media (min-width: 1100px) and (min-height: 680px) {
-  body { height: 100svh; overflow: hidden; display: grid; place-items: center; background: var(--desk); }
-  .macbook { width: min(90vw, (100svh - 62px) * 1.66); }
-  .screen { position: relative; display: grid; grid-template-rows: 28px minmax(0, 1fr); height: calc(100svh - 62px); overflow: hidden; border: solid #06090d; border-width: 12px 11px 14px; border-radius: 24px 24px 0 0; background: linear-gradient(160deg, var(--wall), var(--wall-end)); box-shadow: 0 0 0 2px var(--metal); }
+  :root { --screen: max(100svh - 40px, 680px); }
+  body { position: relative; overflow-x: clip; background: var(--desk); }
+  #pointer, #ring { position: absolute; }
+  .macbook { display: block; width: min(96vw, var(--screen) * 2.1); margin: 0 auto; padding: 12px 0 8px; }
+  .screen { container-type: inline-size; position: relative; display: grid; grid-template-rows: 28px minmax(0, 1fr); height: var(--screen); overflow: hidden; border: solid #06090d; border-width: 12px 11px 14px; border-radius: 24px 24px 0 0; background: linear-gradient(160deg, var(--wall), var(--wall-end)); box-shadow: 0 0 0 2px var(--metal); }
   .screen::after { content: ""; position: absolute; z-index: 6; top: -1px; left: 50%; width: 148px; height: 25px; margin-left: -74px; border-radius: 0 0 9px 9px; background: #06090d; }
-  .macbook::after { content: ""; display: block; height: 20px; margin: 0 -4.5%; border-radius: 3px 3px 18px 18px / 3px 3px 15px 15px; background: radial-gradient(90px 9px at 50% 0, var(--metal-dark) 96%, transparent) no-repeat, linear-gradient(var(--metal-light), var(--metal) 45%, var(--metal-dark)); box-shadow: 0 18px 22px -14px rgba(6,26,48,.45); }
+  .macbook::after { content: ""; display: block; height: 20px; margin: 0 -2%; border-radius: 3px 3px 18px 18px / 3px 3px 15px 15px; background: radial-gradient(90px 9px at 50% 0, var(--metal-dark) 96%, transparent) no-repeat, linear-gradient(var(--metal-light), var(--metal) 45%, var(--metal-dark)); box-shadow: 0 18px 22px -14px rgba(6,26,48,.45); }
   .menubar { position: relative; height: 28px; }
   .safari { display: grid; grid-template-rows: 44px minmax(0, 1fr); margin: 12px 20px 16px; overflow: hidden; border-radius: 12px; background: var(--chrome); box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgba(6,26,48,.4); }
   .toolbar { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--edge); color: var(--soft); }
   .toolbar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .toolbar i + i { background: #febc2e; } .toolbar i + i + i { background: #28c840; margin-right: 14px; }
   .toolbar span { flex: 0 1 400px; margin: 0 auto; padding: 4px; border-radius: 8px; background: var(--edge); font-size: 13px; text-align: center; color: var(--ink); }
   .toolbar::after { content: ""; width: 102px; }
-  .page { overflow: hidden auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+  .page { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .more { --side: max(6cqw, 50cqw - 660px); }
   .screen > .drop { position: absolute; z-index: 4; top: 32px; right: 10px; width: clamp(400px, 35cqw, 440px); }
   .map { height: 100%; }
   .pitch { max-width: 52%; }
-  .hero { min-height: calc(100svh - 246px); }
+  .hero { padding-block: 12px 16px; }
+  html h1 { max-width: 6.6em; font-size: min(8cqw, var(--screen) * .1, 104px) !important; }
+  .lead { margin: 16px 0 20px; }
+  .next { position: absolute; z-index: 1; bottom: 18px; left: 54%; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 13px; border-radius: 22px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; box-shadow: 0 0 0 1px var(--edge), 0 6px 18px rgba(6,26,48,.16); }
+  .next svg { width: 20px; height: 20px; fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .next:hover svg { translate: 0 2px; }
 }
 /* On Ubuntu: its font and colors, the top bar, the dock, and the app's plain menu and settings window */
 @font-face { font-family: "Ubuntu Sans"; font-weight: 100 800; font-stretch: 75% 100%; font-display: swap; src: local("Ubuntu Sans"), url(/fonts/ubuntu-sans-latin-standard-normal.woff2) format("woff2"); }
@@ -254,4 +263,4 @@ html:not([data-os=ubuntu]) .ubu, [data-os=ubuntu] .mac, html:not([data-os=ubuntu
   [data-os=ubuntu] .toolbar i { order: 1; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; background: var(--edge); color: var(--ink); font: 400 15px/1 "Ubuntu Sans", sans-serif; } [data-os=ubuntu] .toolbar i::before { content: "–"; } [data-os=ubuntu] .toolbar i + i::before { content: ""; width: 9px; height: 9px; border: 1.5px solid; border-radius: 2px; } [data-os=ubuntu] .toolbar i + i + i::before { content: "×"; width: auto; height: auto; border: 0; }
   [data-os=ubuntu] .toolbar::after { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { html, .page { scroll-behavior: auto; } .map path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .map path { animation: none; } }
