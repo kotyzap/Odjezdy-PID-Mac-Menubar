@@ -35,10 +35,30 @@
     <ul id="rows"></ul>
     <hr>
     <p>Refresh<kbd>⌘R</kbd></p>
-    <p>Settings…<kbd>⌘,</kbd></p>
+    <button id="open">Settings…<kbd>⌘,</kbd></button>
     <p class="on">Open at login</p>
     <hr>
     <p>Quit Odjezdy PID<kbd>⌘Q</kbd></p>
+  </div>
+  <div id="settings" role="dialog" aria-label="Odjezdy PID Menubar" tabindex="-1" hidden>
+    <div class="head">
+      <svg viewBox="0 0 200 108" aria-hidden="true"><path class="a" d="M22 122 80 64h24L210-42"/><path class="b" d="M32 90h46l50-50h82"/><path class="c" d="M210 92h-60L42-16"/><circle cx="104" cy="64" r="7.500"/><circle cx="128" cy="40" r="7.500"/></svg>
+      <button id="close" aria-label="Close settings"></button><i></i><i></i>
+      <h2>Odjezdy PID Menubar</h2>
+    </div>
+    <div class="body">
+      <h3 id="chosen"></h3>
+      <div id="lines"></div>
+      <small>Click a line to hide or show it.</small>
+      <div id="choose"><h3>Choose another stop</h3>
+      <input id="search" type="search" placeholder="Stop name" aria-label="Stop name" autocomplete="off">
+      <div id="found"></div></div>
+      <hr>
+      <div class="row"><svg class="a" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.600"/></svg><p><b>Show departures as</b><small id="sample"></small></p><span class="seg"><button data-display="minutes">Minutes</button><button data-display="time">Time</button><button data-display="both">Both</button></span></div>
+      <div class="row"><svg class="blue" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8.800" cy="2.400" r="1.200" fill="#fff"/><path d="M8.500 5.500 7.700 9.500l2.300 2 .6 3.300M7.700 9.500 6 14.800M8.500 5.500 5.700 7v2.300M8.500 5.500l1.700 2.300 2 .6"/></svg><p><b>Hide departures sooner than</b><small>So you only see the ones you can catch</small></p><output id="walk"></output><span class="step"><button data-set="walk" data-by="1" aria-label="Minutes: more">⌃</button><button data-set="walk" data-by="-1" aria-label="Minutes: fewer">⌃</button></span></div>
+      <div class="row"><svg class="c" viewBox="-5 -5 26 26" aria-hidden="true"><rect x="1.500" y="3" width="13" height="10" rx="2"/><path d="M1.500 5.700h13"/></svg><p><b>Departures in the menu bar</b><small>Show fewer if your menu bar is full</small></p><output id="count"></output><span class="step"><button data-set="count" data-by="1" aria-label="Departures: more">⌃</button><button data-set="count" data-by="-1" aria-label="Departures: fewer">⌃</button></span></div>
+    </div>
+    <p class="foot"><span lang="cs">Ukázka nastavení z aplikace. Tady mění jen lištu na tomhle webu. V aplikaci vybereš i směr a přidáš svůj <a href="#key">klíč zdarma</a>.</span><span lang="en">A preview of the app's settings. Here they only change this website's menu bar. In the app you also pick a direction and add your <a href="#key">free key</a>.</span></p>
   </div>
   <p class="note" id="note"><span lang="cs"></span><span lang="en"></span></p>
   <button id="near" hidden><span lang="cs">Zkusit moji polohu</span><span lang="en">Try your location now</span></button>

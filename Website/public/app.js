@@ -28,6 +28,16 @@ const start = Date.now();
 let live = null;   // { node, name, list, guess, away }; guess: picked by approximate location, away: the visitor's own stop
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
 
+// The same settings as in the app. They change only this demo.
+const set = { display: 'minutes', walk: 3, count: 3, hidden: new Set() };
+const range = { walk: [0, 30], count: [1, 3] };
+// How many departures fit beside the notch or on a phone.
+function fit() {
+  const w = $('.screen').clientWidth;
+  range.count[1] = w > 1180 ? 3 : w > 350 ? 2 : 1;
+  return Math.min(set.count, range.count[1]);
+}
+
 // The soonest departure of each type first, so that one busy metro line doesn't fill the whole menu.
 function mixed(list) {
   const first = list.filter((d, i) => list.findIndex(e => e.type === d.type) === i);
@@ -40,13 +50,22 @@ function draw() {
   const all = (live
     ? live.list.map(d => ({ ...d, min: Math.round((new Date(d.leaves) - now) / 60000) }))
     : sample.map(([type, line, to, min, late]) => ({ type, line, to, late, min: (((min - passed) % 30) + 30) % 30 }))
-  ).sort((a, b) => a.min - b.min);
-  const list = live?.away ? all.filter(d => d.min >= 0).slice(0, 8) : mixed(all.filter(d => d.min >= 3));
-  const soon = list.filter(d => d.min >= 3).slice(0, 3);
+  ).filter(d => !set.hidden.has(d.line)).sort((a, b) => a.min - b.min);
+  const list = live?.away ? all.filter(d => d.min >= 0).slice(0, 8) : mixed(all.filter(d => d.min >= set.walk));
+  const soon = list.filter(d => d.min >= set.walk).slice(0, fit());
   $('#stop').textContent = (live ?? station).name;
-  $('#title').replaceChildren(...(soon.length ? soon.map(d => `${icons[d.type] ?? '🚌'} ${d.line} - ${d.min} min`) : ['🚌 –']).map(text => {
+  // Both texts take up the same place, so nothing moves when they switch every 5 seconds.
+  const clock = set.display === 'time' || set.display === 'both' && Math.floor((now - start) / 5000) % 2;
+  $('#title').replaceChildren(...(soon.length ? soon : [null]).map(d => {
     const s = document.createElement('span');
-    s.textContent = text;
+    const texts = d ? [`${d.min} min`, time.format(now + d.min * 60000)].map(t => `${icons[d.type] ?? '🚌'} ${d.line} - ${t}`) : ['🚌 –'];
+    for (const [i, t] of texts.entries()) {
+      if (d && set.display !== 'both' && i !== +clock) continue;
+      const b = document.createElement('span');
+      b.textContent = t;
+      if (d && i !== +clock) b.className = 'off';
+      s.append(b);
+    }
     return s;
   }));
   $('#rows').replaceChildren(...list.map(d => {
@@ -74,7 +93,62 @@ async function load(node) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
-draw();
+
+// The settings window
+function setStation(next) { live = next; set.hidden.clear(); draw(); lines(); describe(); }
+function lines() {
+  $('#chosen').textContent = (live ?? station).name;
+  $('#choose').hidden = !live;
+  const all = new Map((live?.list ?? sample.map(([type, line]) => ({ type, line }))).map(d => [d.line, d.type]));
+  const order = [1, 0, 11, 3, 2, 4, 7];
+  $('#lines').replaceChildren(...[...all].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]) || a[0].localeCompare(b[0], 'cs', { numeric: true })).map(([line, type]) => {
+    const b = document.createElement('button');
+    b.textContent = line;
+    b.className = `t${type}${type === 1 ? line : ''}`;
+    b.ariaPressed = true;
+    b.onclick = () => {
+      b.ariaPressed = set.hidden.has(line);
+      if (!set.hidden.delete(line)) set.hidden.add(line);
+      draw();
+    };
+    return b;
+  }));
+}
+function options() {
+  for (const b of document.querySelectorAll('[data-display]')) b.ariaPressed = b.dataset.display === set.display;
+  $('#sample').textContent = { minutes: '189 - 8 min', time: '189 - 15:53, delays included', both: 'Switches every 5 seconds' }[set.display];
+  $('#walk').textContent = `${set.walk} min`;
+  $('#count').textContent = fit();
+  for (const b of document.querySelectorAll('[data-set]')) b.disabled = (b.dataset.set === 'count' ? fit() : set.walk) === range[b.dataset.set][b.dataset.by > 0 ? 1 : 0];
+  draw();
+}
+for (const b of document.querySelectorAll('[data-display]')) b.onclick = () => { set.display = b.dataset.display; options(); };
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { set[b.dataset.set] = (b.dataset.set === 'count' ? fit() : set.walk) + +b.dataset.by; options(); };
+addEventListener('resize', options);
+
+let stops;   // every PID stop: [name, lat, lon, node]
+const allStops = () => stops ??= fetch('/stops.json').then(r => r.json()).catch(() => { stops = null; return []; });
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+$('#search').oninput = async () => {
+  const q = plain($('#search').value.trim()), list = q.length < 2 ? [] : await allStops();
+  if (q !== plain($('#search').value.trim())) return;   // typed on meanwhile
+  const hits = list.filter(s => plain(s[0]).includes(q)).sort((a, b) => plain(b[0]).startsWith(q) - plain(a[0]).startsWith(q) || a[0].length - b[0].length).slice(0, 5);
+  $('#found').replaceChildren(...hits.map(([name, , , node]) => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = async () => {
+      try {
+        setStation({ node, name, list: await load(node) });
+        $('#search').value = '';
+        $('#found').replaceChildren();
+      } catch { b.textContent = `${name}: no live data now`; }
+    };
+    return b;
+  }));
+  if (q.length > 1 && !hits.length) $('#found').textContent = 'No stop matches.';
+};
+options();
+lines();
 describe();
 setInterval(draw, 5000);
 setInterval(async () => {
@@ -87,9 +161,7 @@ fetch('/api/departures').then(async r => {
   if (!r.ok) return;
   $('#near').hidden = false;
   const first = await r.json();
-  live = { ...first, list: await load(first.node) };
-  draw();
-  describe();
+  setStation({ ...first, list: await load(first.node) });
 }).catch(() => {});
 
 // Departures near the visitor. The nearest stop is found here in the browser; only its number is sent.
@@ -99,13 +171,10 @@ $('#near').onclick = async () => {
   try {
     say('Hledám nejbližší zastávku…', 'Finding your nearest stop…');
     const { coords } = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 15000, maximumAge: 60000 }));
-    const stops = await (await fetch('/stops.json')).json();
-    const [far, name, node] = stops.map(([name, lat, lon, node]) => [metres(coords.latitude, coords.longitude, lat, lon), name, node]).sort((a, b) => a[0] - b[0])[0];
+    const [far, name, node] = (await allStops()).map(([name, lat, lon, node]) => [metres(coords.latitude, coords.longitude, lat, lon), name, node]).sort((a, b) => a[0] - b[0])[0];
     if (far > 5000) return describe('U tebe PID nejezdí. ', 'PID doesn\'t run near you. ');
-    live = { node, name, list: await load(node), away: far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km` };
-    draw();
+    setStation({ node, name, list: await load(node), away: far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km` });
     show(true);
-    describe();
   } catch (e) {
     if (e.code) describe('Polohu neznám. ', 'Your location isn\'t available. ');
     else describe('Tvoji zastávku se nepodařilo načíst. ', 'Couldn\'t load your stop. ');
@@ -115,7 +184,16 @@ $('#near').onclick = async () => {
 };
 
 const item = $('#item'), menu = $('#drop'), page = $('.page');
-const show = open => { menu.hidden = !open; item.ariaExpanded = open; };
+const show = (open, settings = false) => {
+  menu.hidden = !open;
+  item.ariaExpanded = open && !settings;
+  $('#settings').hidden = !settings;
+  for (const id of ['menu', 'note']) $('#' + id).hidden = settings;
+  menu.classList.toggle('settings', settings);
+};
+$('#open').onclick = () => { show(true, true); $('#settings').focus({ preventScroll: true }); };
+$('#close').onclick = () => { show(false); item.focus({ preventScroll: true }); };
+$('#settings').onclick = e => { if (e.target.closest('a')) show(false); };
 addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
 
 // On a big window the page is inside the MacBook and scrolls there, from anywhere on the page. Same size as in style.css.
@@ -125,7 +203,7 @@ framed.onchange = place;
 place();
 item.onclick = () => {
   const away = !framed.matches && scrollY > 100;
-  show(away || menu.hidden);
+  show(away || menu.hidden || !$('#settings').hidden);
   if (away) scrollTo(0, 0);
 };
 let aside = false;   // closed by scrolling, so it comes back at the top
