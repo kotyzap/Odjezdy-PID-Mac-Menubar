@@ -190,8 +190,8 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
   .route li img { display: block; }
   .route li.on div { background: none; }
 }
-@container (min-width: 761px) and (max-width: 1060px) { .get { gap: 9px; } .get .download { padding: 12px 14px; font-size: 15px; } .get .icon { display: none; } .lead { margin: 18px 0 20px; } }
-@container (max-width: 760px) { .top nav { display: none; } }
+@container (min-width: 761px) and (max-width: 1060px) { .get { gap: 9px; } .get .download { padding: 12px 14px; font-size: 15px; } .get .icon { display: none; } .top a { padding: 0 8px; } .lead { margin: 18px 0 20px; } }
+@container (max-width: 760px) { .top nav { display: none; } .top #os { margin-left: auto; } }
 @container (max-width: 760px) { .board li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 14px; } .board i { font-size: 32px; grid-row: span 2; } .board h3 { font-size: 24px; } .board p { grid-column: 2 / -1; grid-row: 2; font-size: 15px; } }
 @container (max-width: 420px) { #rows span:nth-child(5), .bar-bottom kbd { display: none; } .head svg { right: -62px; } .row { gap: 8px; } .row b { font-size: 12px; } .seg button { padding: 3px 6px; } }
 /* MacBook Air, seen from the front: the lid with its notch, then the edge of the base. Same size as in app.js. */
@@ -212,5 +212,46 @@ footer { margin-top: clamp(72px, 10cqw, 136px); padding: 32px var(--side) 40px; 
   .map { height: 100%; }
   .pitch { max-width: 52%; }
   .hero { min-height: calc(100svh - 246px); }
+}
+/* On Ubuntu: its font and colors, the top bar, the dock, and the app's plain menu and settings window */
+@font-face { font-family: "Ubuntu Sans"; font-weight: 100 800; font-stretch: 75% 100%; font-display: swap; src: local("Ubuntu Sans"), url(/fonts/ubuntu-sans-latin-standard-normal.woff2) format("woff2"); }
+@font-face { font-family: "Ubuntu Sans"; font-weight: 100 800; font-stretch: 75% 100%; font-display: swap; src: url(/fonts/ubuntu-sans-latin-ext-standard-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F; }
+html:not([data-os=ubuntu]) .ubu, [data-os=ubuntu] .mac, html:not([data-os=ubuntu]) .dock, .titlebar, [data-os=ubuntu] .shots { display: none; }
+[data-os=ubuntu] { --blue: #b5390b; --sky: #f6f0ec; --ink: #2c1a26; --soft: #665560; --edge: rgba(44,26,38,.14); --select: #e95420; --pop: #fff; --chrome: #ebebeb; --button: #c7410f; --press: #a5340a; --wall: #77216f; --wall-end: #2c001e; --metal-light: #8d8d90; --metal: #5c5c60; --metal-dark: #37373a; }
+[data-os=ubuntu][data-theme=dark] { --blue: #ff9a70; --sky: #2a1524; --paper: #1d1b1d; --ink: #f7f2f5; --soft: #bfb0ba; --edge: rgba(255,255,255,.16); --pop: #36343a; --chrome: #303030; --metal-light: #56565a; --metal: #3a3a3d; --metal-dark: #232325; }
+[data-os=ubuntu] body { font-family: "Ubuntu Sans", Ubuntu, sans-serif; }
+[data-os=ubuntu] :is(h1, h2, h3, .badge, output, #rows span:last-child) { font-family: "Ubuntu Sans", Ubuntu, sans-serif !important; font-stretch: 82%; }
+[data-os=ubuntu] h1 { font-size: clamp(48px, 7.2cqw, 92px); line-height: 1; }
+[data-os=ubuntu] :is(.download, #near, .tab) { background: var(--button); } [data-os=ubuntu] :is(.download, #near):hover { background: var(--press); }
+[data-os=ubuntu] #login[aria-checked=true] { background: var(--button); }
+[data-os=ubuntu] #deb { order: -1; } [data-os=ubuntu] .get .download { padding: 14px 17px; font-size: 16px; }
+[data-os=ubuntu] .menubar { background: #131313; color: #f2f2f2; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-os=ubuntu] .menubar p > * { display: none; } [data-os=ubuntu] .menubar p::before { content: ""; width: 30px; height: 8px; border-radius: 4px; background: #f2f2f2; } [data-os=ubuntu] .menubar p::after { content: ""; width: 7px; height: 7px; margin-left: -9px; border-radius: 50%; background: #8a8a8a; }
+[data-os=ubuntu] .menubar button { border-radius: 13px; } [data-os=ubuntu] .menubar button:hover, [data-os=ubuntu] #item[aria-expanded=true] { background: #4a4a4a; }
+#os { display: flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 17px; background: none; color: var(--ink); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; } #os:hover { background: var(--edge); } #os .logo { margin-right: .4em; } html:not([data-os=ubuntu]) #os .ubu, [data-os=ubuntu] #os .mac { display: none; }
+
+[data-os=ubuntu] .drop:not(.settings) { width: 380px; }
+[data-os=ubuntu] .drop:not(.settings) #menu { padding: 8px 0; border-radius: 16px; background: var(--pop); font-size: 14px; }
+[data-os=ubuntu] .drop:not(.settings) .head { display: none; }
+[data-os=ubuntu] .drop:not(.settings) .body { padding: 6px 22px 10px; }
+[data-os=ubuntu] .drop:not(.settings) #stop { font-size: 14px; font-weight: 400; font-stretch: 100%; color: var(--soft); }
+[data-os=ubuntu] .drop:not(.settings) #rows li { height: 27px; }
+[data-os=ubuntu] .drop:not(.settings) #rows li span { width: auto; font-size: 14px; font-weight: 400; font-stretch: 100%; color: inherit; }
+[data-os=ubuntu] .drop:not(.settings) #rows li span:nth-child(6) { order: -2; width: 48px; } [data-os=ubuntu] .drop:not(.settings) #rows li span:nth-child(5) { order: -1; }
+[data-os=ubuntu] .drop:not(.settings) #rows li .badge { height: auto; border: 0; background: none; }
+[data-os=ubuntu] .drop:not(.settings) .bar-bottom { flex-direction: column; gap: 0; margin: 0 22px; padding: 6px 0 0; border-top: 1px solid var(--edge); background: none; color: inherit; }
+[data-os=ubuntu] .drop:not(.settings) #menu .bar-bottom button { height: 34px; margin: 0 -14px; padding: 0 14px; border-radius: 9px; font-weight: 400; text-align: left; } [data-os=ubuntu] .bar-bottom button:hover { background: var(--edge); text-decoration: none; }
+[data-os=ubuntu] .bar-bottom :is(.icon, kbd), [data-os=ubuntu] .settings .bar-bottom { display: none; }
+[data-os=ubuntu] .settings .titlebar { position: relative; flex: none; display: block; padding: 8px; background: var(--chrome); font-weight: 700; text-align: center; }
+#menu #close { position: absolute; right: 8px; top: 6px; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 50%; background: var(--edge); font-size: 16px; line-height: 1; }
+@media (max-width: 1099.9px), (max-height: 679.9px) { .dock { display: none; } }
+@media (min-width: 1100px) and (min-height: 680px) {
+  [data-os=ubuntu] .screen { background: radial-gradient(90% 120% at 100% 0, #e95420 0, #b02b4d 32%, transparent 70%), linear-gradient(150deg, var(--wall), var(--wall-end) 75%); } [data-os=ubuntu] .screen::after { display: none; }
+  [data-os=ubuntu] #clock { position: absolute; left: 50%; translate: -50% 0; font-weight: 600; white-space: pre; }
+  .dock { position: absolute; top: 28px; bottom: 0; left: 0; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; background: rgba(12,4,10,.62); color: #fff; }
+  .dock > * { width: 36px; height: 36px; } .dock .logo { width: 28px; height: 28px; margin: auto 0 4px; } .dock img { border-radius: 8px; outline: 5px solid rgba(255,255,255,.16); }
+  [data-os=ubuntu] .safari { margin: 12px 16px 14px 70px; } [data-os=ubuntu] .screen > .drop:not(.settings) { width: 380px; }
+  [data-os=ubuntu] .toolbar i { order: 1; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; background: var(--edge); color: var(--ink); font: 400 15px/1 "Ubuntu Sans", sans-serif; } [data-os=ubuntu] .toolbar i::before { content: "–"; } [data-os=ubuntu] .toolbar i + i::before { content: ""; width: 9px; height: 9px; border: 1.5px solid; border-radius: 2px; } [data-os=ubuntu] .toolbar i + i + i::before { content: "×"; width: auto; height: auto; border: 0; }
+  [data-os=ubuntu] .toolbar::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html, .page { scroll-behavior: auto; } .map path { animation: none; } }

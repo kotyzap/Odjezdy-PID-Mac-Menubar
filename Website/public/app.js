@@ -9,13 +9,15 @@ $('#lang').onclick = () => {
   save('lang', root.lang);
   labels();
 };
+const ubuntu = () => root.dataset.os === 'ubuntu';
 function labels() {
   const cs = root.lang === 'cs';
   $('#theme').ariaLabel = cs ? 'Přepnout světlý a tmavý vzhled' : 'Switch light and dark theme';
   $('#lang').ariaLabel = cs ? 'Switch to English' : 'Přepnout do češtiny';
   $('#lang').textContent = cs ? 'EN' : 'CS';
   document.querySelectorAll('.strip button').forEach((b, i) => { b.ariaLabel = `${cs ? 'Krok' : 'Step'} ${i + 1}`; });
-  document.title = cs ? 'Odjezdy PID – Mac Menubar' : 'Odjezdy PID – Mac Menubar: Prague departures';
+  $('#os').ariaLabel = ubuntu() ? (cs ? 'Ukázat web jako na Macu' : 'Show the page as on a Mac') : cs ? 'Ukázat web jako na Ubuntu' : 'Show the page as on Ubuntu';
+  document.title = ubuntu() ? (cs ? 'Odjezdy PID pro Ubuntu' : 'Odjezdy PID for Ubuntu: Prague departures') : cs ? 'Odjezdy PID – Mac Menubar' : 'Odjezdy PID – Mac Menubar: Prague departures';
 }
 labels();
 
@@ -28,6 +30,7 @@ const start = Date.now();
 let touched = false;   // the visitor changed which lines are shown
 let live = null;   // { node, name, list, guess, away }; guess: picked by approximate location, away: the visitor's own stop
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'Europe/Prague' });
 
 // The same settings as in the app. They change only this demo.
 const set = { display: 'minutes', walk: 3, count: 3, hidden: new Set(['12', '118', 'S7']) };
@@ -57,7 +60,7 @@ function mixed(list, count) {
 }
 function draw() {
   const now = Date.now(), passed = Math.floor((now - start) / 60000);
-  $('#clock').textContent = time.format(now);
+  $('#clock').textContent = ubuntu() ? `${day.format(now)}  ${time.format(now)}` : time.format(now);
   // Each made-up departure comes round again after 30 minutes, so the demo never runs out.
   const all = (live
     ? live.list.map(d => ({ ...d, at: new Date(d.leaves), min: Math.floor((new Date(d.leaves) - now) / 60000) }))
@@ -229,7 +232,7 @@ const show = (open, settings = false) => {
 };
 $('#open').onclick = () => show(true, $('#settings').hidden);
 $('#refresh').onclick = refresh;
-$('#quit').onclick = () => { show(false); item.focus({ preventScroll: true }); };
+$('#quit').onclick = $('#close').onclick = () => { show(false); item.focus({ preventScroll: true }); };
 $('#settings').onclick = e => { if (e.target.closest('a')) show(false); };
 addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
 
@@ -240,7 +243,7 @@ framed.onchange = place;
 place();
 item.onclick = () => {
   const away = !framed.matches && scrollY > 100;
-  show(away || menu.hidden || menu.classList.contains('waiting'));
+  show(away || ubuntu() && !$('#settings').hidden || menu.hidden || menu.classList.contains('waiting'));
   if (away) scrollTo(0, 0);
 };
 // The panel starts closed. A big mouse pointer comes to the menu bar and clicks it open, unless the visitor does it first.
@@ -304,3 +307,13 @@ $('#copy').onclick = async () => {
   $('#copy').classList.add('done');
   setTimeout(() => $('#copy').classList.remove('done'), 2000);
 };
+
+// Ubuntu visitors get their steps first and no Mac pictures (style.css hides them).
+function arrange() {
+  (ubuntu() ? $('.shots') : $('#questions')).before($('#ubuntu'));
+  $('#steps').hash = ubuntu() ? '#ubuntu' : '#install';
+  labels();
+  draw();
+}
+$('#os').onclick = () => { root.dataset.os = ubuntu() ? 'mac' : 'ubuntu'; show(true); arrange(); };
+arrange();

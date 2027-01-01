@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Odjezdy PID – Mac Menubar</title>
-<meta name="description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu. Zdarma. Neoficiální aplikace od 4xs.dev.">
+<meta name="description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu i Ubuntu. Zdarma. Neoficiální aplikace od 4xs.dev.">
 <link rel="canonical" href="https://odjezdypid.4xs.dev/">
 <meta property="og:title" content="Odjezdy PID – Mac Menubar">
-<meta property="og:description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu. Zdarma. Neoficiální aplikace od 4xs.dev.">
+<meta property="og:description" content="Nejbližší odjezdy pražské MHD přímo v liště Macu i Ubuntu. Zdarma. Neoficiální aplikace od 4xs.dev.">
 <meta property="og:image" content="https://odjezdypid.4xs.dev/img/screenshot-cs.png">
 <meta property="og:url" content="https://odjezdypid.4xs.dev/">
 <link rel="icon" href="/img/icon.png">
@@ -33,9 +33,10 @@
 
 <div class="drop waiting" id="drop">
   <div id="menu" role="dialog" aria-label="Odjezdy PID Menubar" tabindex="-1">
+    <div class="titlebar">Odjezdy PID<button id="close" aria-label="Close settings">×</button></div>
     <div class="head">
       <svg viewBox="0 0 200 108" aria-hidden="true"><path class="a" d="M22 122 80 64h24L210-42"/><path class="b" d="M32 90h46l50-50h82"/><path class="c" d="M210 92h-60L42-16"/><circle cx="104" cy="64" r="7.500"/><circle cx="128" cy="40" r="7.500"/></svg>
-      <h2>Odjezdy PID Menubar</h2>
+      <h2>Odjezdy PID<span class="mac"> Menubar</span></h2>
     </div>
     <div class="body">
       <div id="board">
@@ -52,7 +53,7 @@
         <div id="options">
       <div class="row"><svg class="a" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8" cy="8" r="6.300"/><path d="M8 4.500V8l2.300 1.600"/></svg><p><b>Show departures as</b><small id="sample"></small></p><span class="seg"><button data-display="minutes">Minutes</button><button data-display="time">Time</button><button data-display="both">Both</button></span></div>
       <div class="row"><svg class="blue" viewBox="-5 -5 26 26" aria-hidden="true"><circle cx="8.800" cy="2.400" r="1.200" fill="#fff"/><path d="M8.500 5.500 7.700 9.500l2.300 2 .6 3.300M7.700 9.500 6 14.800M8.500 5.500 5.700 7v2.300M8.500 5.500l1.700 2.300 2 .6"/></svg><p><b>Hide departures sooner than</b><small>So you only see the ones you can catch</small></p><output id="walk"></output><span class="step"><button data-set="walk" data-by="1" aria-label="Minutes: more">⌃</button><button data-set="walk" data-by="-1" aria-label="Minutes: fewer">⌃</button></span></div>
-      <div class="row"><svg class="c" viewBox="-5 -5 26 26" aria-hidden="true"><rect x="1.500" y="3" width="13" height="10" rx="2"/><path d="M1.500 5.700h13"/></svg><p><b>Departures in the menu bar</b><small>Show fewer if your menu bar is full</small></p><output id="count"></output><span class="step"><button data-set="count" data-by="1" aria-label="Departures: more">⌃</button><button data-set="count" data-by="-1" aria-label="Departures: fewer">⌃</button></span></div>
+      <div class="row"><svg class="c" viewBox="-5 -5 26 26" aria-hidden="true"><rect x="1.500" y="3" width="13" height="10" rx="2"/><path d="M1.500 5.700h13"/></svg><p><b>Departures in the <span class="mac">menu</span><span class="ubu">top</span> bar</b><small>Show fewer if your <span class="mac">menu</span><span class="ubu">top</span> bar is full</small></p><output id="count"></output><span class="step"><button data-set="count" data-by="1" aria-label="Departures: more">⌃</button><button data-set="count" data-by="-1" aria-label="Departures: fewer">⌃</button></span></div>
       <div class="row"><svg class="grey" viewBox="-5 -5 26 26" aria-hidden="true"><path d="M8 1.800v5.700M4.700 3.900a5.600 5.600 0 1 0 6.600 0"/></svg><p><b>Open at login</b><small>So your departures are there after a restart</small></p><button id="login" role="switch" aria-checked="true" aria-label="Open at login"></button></div>
         <p class="foot"><span lang="cs">Ukázka nastavení z aplikace. Tady mění jen lištu na tomhle webu. V aplikaci vybereš i směr a přidáš svůj <a href="#key">klíč zdarma</a>.</span><span lang="en">A preview of the app's settings. Here they only change this website's menu bar. In the app you also pick a direction and add your <a href="#key">free key</a>.</span></p>
         </div>
@@ -60,7 +61,7 @@
     </div>
     <div class="bar-bottom">
       <button id="refresh"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.700 3.900M11.900 1.300v2.900H9"/></svg>Refresh<kbd>⌘R</kbd></button>
-      <button id="open" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><g class="gear"><circle cx="8" cy="8" r="2.200"/><path d="M8 1.500v2M8 12.500v2M1.500 8h2M12.500 8h2M3.400 3.400l1.400 1.400M11.200 11.200l1.400 1.400M3.400 12.600l1.400-1.400M11.200 4.800l1.400-1.400"/></g><path class="up" d="M3.500 10 8 5.500l4.500 4.500"/></svg>Settings<kbd>⌘,</kbd></button>
+      <button id="open" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><g class="gear"><circle cx="8" cy="8" r="2.200"/><path d="M8 1.500v2M8 12.500v2M1.500 8h2M12.500 8h2M3.400 3.400l1.400 1.400M11.200 11.200l1.400 1.400M3.400 12.600l1.400-1.400M11.200 4.800l1.400-1.400"/></g><path class="up" d="M3.500 10 8 5.500l4.500 4.500"/></svg>Settings<span class="ubu">…</span><kbd>⌘,</kbd></button>
       <button id="quit"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.800v5.700M4.700 3.900a5.600 5.600 0 1 0 6.600 0"/></svg>Quit<kbd>⌘Q</kbd></button>
     </div>
   </div>
@@ -68,6 +69,12 @@
   <button id="near" hidden><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.700C5 11.500 3.200 9 3.200 6.500a4.800 4.800 0 0 1 9.600 0C12.800 9 11 11.500 8 14.700Z"/><circle cx="8" cy="6.400" r="1.600"/></svg><span lang="cs">Zkusit moji polohu</span><span lang="en">Try your location now</span></button>
 </div>
 
+<div class="dock" aria-hidden="true">
+  <img src="/img/icon.png" width="36" height="36" alt="">
+  <svg viewBox="0 0 36 36"><path fill="#e95420" d="M4 9a3 3 0 0 1 3-3h8l3 4h11a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path fill="#fff" opacity=".85" d="M4 15h28v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/></svg>
+  <svg viewBox="0 0 36 36"><rect x="4" y="5" width="28" height="26" rx="5" fill="#3a2a36"/><path d="m10 13 5 5-5 5M18 24h8" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg>
+</div>
 <div class="safari">
 <div class="toolbar" aria-hidden="true">
   <i></i><i></i><i></i>
@@ -79,10 +86,11 @@
 <header class="top">
   <a class="app" href="#top"><img src="/img/icon.png" width="28" height="28" alt="">Odjezdy PID</a>
   <nav>
-    <a href="#install"><span lang="cs">Instalace</span><span lang="en">Install</span></a>
+    <a href="#install" id="steps"><span lang="cs">Instalace</span><span lang="en">Install</span></a>
     <a href="#questions"><span lang="cs">Otázky</span><span lang="en">Questions</span></a>
     <a href="https://github.com/kotyzap/Odjezdy-PID-Mac-Menubar">GitHub</a>
   </nav>
+  <button id="os"><span class="mac"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg>Ubuntu</span><span class="ubu"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Mac</span></button>
 </header>
 
 <main id="top">
@@ -96,7 +104,7 @@
   </svg>
 
   <div class="pitch">
-    <h1><span lang="cs">Odjezdy máš v liště</span><span lang="en">Your next tram is in the menu bar</span></h1>
+    <h1><span lang="cs">Odjezdy máš v liště</span><span lang="en">Your next tram is in the <span class="mac">menu</span><span class="ubu">top</span> bar</span></h1>
     <div>
     <p class="lead"><span lang="cs">Odjezdy PID ukazují na Macu i v Ubuntu tři nejbližší spoje z tvé zastávky. Živě, i se zpožděním.</span><span lang="en">Odjezdy PID shows the next three departures from your Prague stop, on a Mac or on Ubuntu. Live, delays included.</span></p>
     <div class="get">
@@ -185,7 +193,7 @@
 
 <section id="ubuntu" class="ubuntu">
   <div>
-    <h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg><span lang="cs">A na Ubuntu jedním příkazem</span><span lang="en">And on Ubuntu, one command</span></h2>
+    <h2><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg><span lang="cs">Na Ubuntu stačí jeden příkaz</span><span lang="en">On Ubuntu, one command is enough</span></h2>
     <ol>
       <li><span lang="cs">Stáhni <a href="/Odjezdy-PID-Ubuntu.deb" download>Odjezdy-PID-Ubuntu.deb</a> do složky se staženými soubory.</span><span lang="en">Save <a href="/Odjezdy-PID-Ubuntu.deb" download>Odjezdy-PID-Ubuntu.deb</a> in Downloads.</span></li>
       <li><span lang="cs">Otevři Terminál a vlož tenhle řádek. Jestli se ta složka jmenuje Stažené, přepiš v něm Downloads na Stažené.</span><span lang="en">Open Terminal and paste this line:</span>
