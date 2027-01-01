@@ -189,7 +189,8 @@ fetch('/api/departures').then(async r => {
   $('#near').hidden = false;
   const first = await r.json();
   setStation({ ...first, list: await load(first.node) });
-}).catch(() => {});
+}).catch(() => {}).then(() => setTimeout(intro, 700));
+setTimeout(intro, 3000);
 
 // Departures near the visitor. The nearest stop is found here in the browser; only its number is sent.
 const metres = (a, b, c, d) => Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos(a * Math.PI / 180));
@@ -210,8 +211,10 @@ $('#near').onclick = async () => {
   }
 };
 
-const item = $('#item'), menu = $('#drop'), page = $('.page');
+const item = $('#item'), menu = $('#drop'), pointer = $('#pointer'), page = $('.page');
 const show = (open, settings = false) => {
+  menu.classList.remove('waiting');
+  pointer.setAttribute('hidden', '');
   menu.hidden = !open;
   item.ariaExpanded = open;
   $('#settings').hidden = !settings;
@@ -237,9 +240,37 @@ framed.onchange = place;
 place();
 item.onclick = () => {
   const away = !framed.matches && scrollY > 100;
-  show(away || menu.hidden);
+  show(away || menu.hidden || menu.classList.contains('waiting'));
   if (away) scrollTo(0, 0);
 };
+// The panel starts closed. A big mouse pointer comes to the menu bar and clicks it open, unless the visitor does it first.
+let played = false;
+async function intro() {
+  if (played || !menu.classList.contains('waiting')) return;
+  if (document.hidden) return document.addEventListener('visibilitychange', intro, { once: true });
+  played = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !framed.matches && scrollY > 100) return show(true);
+  pointer.removeAttribute('hidden');
+  const at = (x, y, size = 1) => `translate(${x}px, ${y}px) scale(${size})`, box = item.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2, from = at(innerWidth * .3, innerHeight * .8);
+  const move = (frames, duration, easing = 'ease-out') => pointer.animate(frames, { duration, easing, fill: 'forwards' }).finished;
+  await move([{ transform: from, opacity: 0 }, { transform: from, opacity: 1, offset: .15 }, { transform: at(x, y), opacity: 1 }], 1900, 'cubic-bezier(.5, 0, .2, 1)');
+  await move([{ transform: at(x, y) }, { transform: at(x, y, .7) }], 180);
+  if (!menu.classList.contains('waiting')) return;
+  show(true);
+  pointer.removeAttribute('hidden');
+  // The click: two rings spread from the tip while the panel drops out of the menu bar.
+  const ring = $('#ring');
+  ring.hidden = false;
+  ring.style.translate = `${x}px ${y}px`;
+  ring.animate([{ scale: .15, opacity: 1 }, { scale: 1, opacity: 0 }], { duration: 750, easing: 'cubic-bezier(.1, .6, .3, 1)' }).finished.then(() => { ring.hidden = true; });
+  $('#menu').animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'scale(1.02)', opacity: 1, offset: .7 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+  await move([{ transform: at(x, y, .7) }, { transform: at(x, y, 1.08), offset: .6 }, { transform: at(x, y) }], 320);
+  await new Promise(r => setTimeout(r, 350));
+  // Out of the way, so that the departures can be read.
+  await move([{ transform: at(x, y), opacity: 1 }, { transform: at(x - 260, y + 200), opacity: 0 }], 900, 'ease-in');
+  pointer.setAttribute('hidden', '');
+}
 let aside = false;   // closed by scrolling, so it comes back at the top
 page.onscroll = () => {
   if (page.scrollTop > 40 && !menu.hidden) { show(false); aside = true; }
