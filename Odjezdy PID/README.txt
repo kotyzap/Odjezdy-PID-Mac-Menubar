@@ -17,12 +17,14 @@ INSTALL (once)
 
 SET UP
 
-1. Get a free API key at https://api.golemio.cz/api-keys/ and paste it into
-   the app. The key stays in your Mac's Keychain.
+1. Open the app. For the first 5 minutes it shows live departures without a
+   key, starting with a station near you.
 2. Search for your stop (accents don't matter) and click the direction.
    Or type a line number, such as 22, to see its stops. "22 malo" narrows
    them down.
 3. Click a line's number to hide it.
+4. Get your own free Golemio key. The app shows how, step by step. The key
+   stays in your Mac's Keychain.
 
 To change these later, click the departures in the menu bar and choose
 Settings. If you don't see them, the menu bar is full: open the app again
@@ -34,7 +36,14 @@ After an update, macOS may ask if the app can use its saved key. Choose
 
 PRIVACY
 
-The app talks only to api.golemio.cz (departures) and data.pid.cz (stop list).
+The app talks to api.golemio.cz (departures) and data.pid.cz (stop list).
+Until you choose a stop, it also asks odjezdypid.4xs.dev for a station near
+you. That uses the rough position of your internet connection, which isn't
+stored.
+During the 5-minute trial, departures for your stop come through
+odjezdypid.4xs.dev as well. With your own key, they don't.
+That server counts trial requests from each network for a day and keeps only
+a scrambled form of the network's address.
 
 
 CREDITS

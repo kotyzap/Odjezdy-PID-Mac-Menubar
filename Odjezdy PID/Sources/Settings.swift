@@ -126,7 +126,6 @@ struct SettingsView: View {
     @State private var keyText = ""
     @State private var keyError: String?
     @State private var checking = false
-    @State private var changingKey = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -136,47 +135,92 @@ struct SettingsView: View {
                 .frame(height: 108)
                 .background(MetroMap())
                 .background(Style.sky)
+            if model.keyPage { keyPage.padding(20) } else {
             VStack(alignment: .leading, spacing: 16) {
-                if model.key == nil || changingKey { keyForm }
+                if model.key == nil { trialBanner }
                 if let c = model.choice { current(c) }
                 searchSection
                 Divider()
                 options
-                if model.key != nil && !changingKey {
+                if model.key != nil {
                     HStack {
                         Label("Golemio key saved", systemImage: "checkmark.circle.fill").foregroundStyle(Style.metroA)
                         Spacer()
-                        Button("Change key") { changingKey = true }
+                        Button("Change key") { model.keyPage = true }
                     }
                 }
                 Text("Stops: [PID](https://pid.cz/en/opendata/), CC BY 4.0. Departures: [Golemio](https://golemio.cz). Made by [4xs.dev](https://www.4xs.dev), not an official PID app.")
                     .font(.caption).foregroundStyle(Style.soft)
             }
             .padding(20)
+            }
         }
         .foregroundStyle(Style.ink)
         .tint(Style.accent)
         .background(Style.paper)
         .frame(width: 480)
-        .frame(minHeight: 680, idealHeight: 800, maxHeight: .infinity)
+        .frame(minHeight: 720, idealHeight: 844, maxHeight: .infinity)
         .ignoresSafeArea()
     }
 
     // MARK: Key
 
-    private var keyForm: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your Golemio key").font(Style.sign(20))
-            Text("Live departures need a free key. [Get one from Golemio](https://api.golemio.cz/api-keys/), then paste it here. It stays in this Mac's Keychain.")
-                .fixedSize(horizontal: false, vertical: true)
+    /// Counts the trial down, then says why a key is needed.
+    private var trialBanner: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let left = Int(Trial.left(since: model.trialStart).rounded(.up))
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(left > 0 ? "Live trial: \(left / 60):\(String(format: "%02d", left % 60)) left" : "Your trial has ended")
+                        .font(Style.sign(18)).monospacedDigit()
+                    Text(left > 0 ? "After that, the app needs your own free key." : "A free key brings your departures back.")
+                        .font(.caption)
+                }
+                Spacer()
+                Button("Get a free key") { model.keyPage = true }.buttonStyle(.borderedProminent).controlSize(.large)
+            }
+            .padding(14)
+            .background(Style.sky, in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    /// The steps drawn as stops on a line, as on the website.
+    private var keyPage: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { model.keyPage = false; keyError = nil } label: { Label("Back to departures", systemImage: "chevron.left") }
+                .buttonStyle(.plain).foregroundStyle(Style.accent)
+            Text(model.key == nil ? "Get your free Golemio key" : "Change your Golemio key").font(Style.sign(24)).padding(.top, 14)
+            if let c = model.choice, model.key == nil, !model.onTrial {
+                Text("Your 5-minute trial has ended. Add a free key to keep \(c.stop) in your menu bar.")
+                    .fontWeight(.medium).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            }
+            Text("Golemio is Prague's data platform. It tells the app when your tram or bus really leaves, and gives everyone a free key.")
+                .foregroundStyle(Style.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6).padding(.bottom, 20)
+            step(1, "Sign up", "[Open Golemio](https://api.golemio.cz/api-keys/auth/sign-up) and register with your email and a password.")
+            step(2, "Confirm your email", "Golemio sends you a message. Click the link in it.")
+            step(3, "Create a key", "[Sign in](https://api.golemio.cz/api-keys/), create a new API key and copy all of it. It's long.")
+            step(4, "Paste it here", "It stays in this Mac's Keychain. Don't share it with anyone.", last: true)
             HStack {
                 SecureField("API key", text: $keyText).onSubmit(saveKey).modifier(InputBox())
                 Button("Save key", action: saveKey).buttonStyle(.borderedProminent).controlSize(.large)
                     .disabled(keyText.isEmpty || checking)
-                if model.key != nil { Button("Cancel") { changingKey = false; keyError = nil }.controlSize(.large) }
             }
-            if let keyError { Text(keyError).foregroundStyle(Style.metroC) }
+            .padding(.leading, 28)
+            if let keyError { Text(keyError).foregroundStyle(Style.metroC).padding(.leading, 28).padding(.top, 8) }
+            Spacer(minLength: 0)
         }
+    }
+
+    private func step(_ n: Int, _ title: String, _ text: LocalizedStringKey, last: Bool = false) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Rail(color: Style.metroC, up: n > 1, down: !last, filled: last)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(n). \(title)").font(Style.sign(18))
+                Text(text).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, last ? 10 : 20)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func saveKey() {
@@ -184,7 +228,7 @@ struct SettingsView: View {
         Task {
             keyError = await model.tryKey(keyText)
             checking = false
-            if keyError == nil { keyText = ""; changingKey = false }
+            if keyError == nil { keyText = "" }
         }
     }
 
@@ -233,7 +277,7 @@ struct SettingsView: View {
 
     private var searchSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(model.choice == nil ? "Choose your stop" : "Choose another stop").font(Style.sign(20))
+            Text(model.choice == nil || model.start != nil ? "Choose your stop" : "Choose another stop").font(Style.sign(20))
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Style.soft)
                 TextField("Stop name or line number, such as Tempo or 189", text: $query)
@@ -251,11 +295,24 @@ struct SettingsView: View {
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    if let stop { directionRows(stop) } else { results }
+                    if let stop { directionRows(stop) }
+                    else if query.isEmpty { suggestion }
+                    else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private var suggestion: some View {
+        if let start = model.start, let g = start.stop(in: model.groups), model.choice?.stop == g.name {
+            HStack {
+                Text(g.name).font(Style.sign(16))
+                Text(start.guess ? "A station near you, to start with" : "A station to start with").font(.caption).foregroundStyle(Style.soft)
+            }
+            .padding(.top, 4)
+            directionRows(g)
         }
     }
 
@@ -349,6 +406,13 @@ struct SettingsView: View {
 
     private var options: some View {
         VStack(spacing: 12) {
+            row("clock", Style.metroA, "Show departures as",
+                model.display == .minutes ? "189 - 8 min" : model.display == .time ? "189 - 15:53, delays included" : "Switches every 5 seconds") {
+                Picker("Show departures as", selection: $model.display) {
+                    ForEach(Display.allCases, id: \.self) { Text($0.name) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
             option("figure.walk", Style.accent, "Hide departures sooner than", "So you only see the ones you can catch",
                    value: "\(model.walk) min", $model.walk, 0...30)
             option("menubar.rectangle", Style.metroC, "Departures in the menu bar", "Show fewer if your menu bar is full",
@@ -358,6 +422,14 @@ struct SettingsView: View {
 
     private func option(_ symbol: String, _ color: Color, _ title: String, _ detail: String,
                         value: String, _ number: Binding<Int>, _ range: ClosedRange<Int>) -> some View {
+        row(symbol, color, title, detail) {
+            Text(value).font(Style.sign(18))
+            Stepper(title, value: number, in: range).labelsHidden().accessibilityValue(value)
+        }
+    }
+
+    private func row<V: View>(_ symbol: String, _ color: Color, _ title: String, _ detail: String,
+                              @ViewBuilder control: () -> V) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 32, height: 32)
@@ -368,8 +440,7 @@ struct SettingsView: View {
                 Text(detail).font(.caption).foregroundStyle(Style.soft)
             }
             Spacer()
-            Text(value).font(Style.sign(18))
-            Stepper(title, value: number, in: range).labelsHidden().accessibilityValue(value)
+            control()
         }
     }
 }

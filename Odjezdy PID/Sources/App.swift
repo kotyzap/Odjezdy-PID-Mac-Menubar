@@ -37,8 +37,13 @@ final class Model: ObservableObject {
     @Published var choice: Choice? { didSet { saveChoice() } }
     @Published var walk: Int { didSet { UserDefaults.standard.set(walk, forKey: "walk"); onChange?() } }
     @Published var count: Int { didSet { UserDefaults.standard.set(count, forKey: "count"); onChange?() } }
+    @Published var display: Display { didSet { UserDefaults.standard.set(display.rawValue, forKey: "display"); onChange?() } }
     @Published var groups: [StopGroup] = []
     @Published var stopsError: String?
+    @Published var start: Start?
+    @Published var keyPage = false
+    @Published var trialStart: Date? { didSet { UserDefaults.standard.set(trialStart, forKey: "trialStart") } }
+    var onTrial: Bool { key == nil && Trial.left(since: trialStart) > 0 }
     @Published var loadingStops = false
 
     var departures: [Departure] = []
@@ -51,8 +56,11 @@ final class Model: ObservableObject {
         d.register(defaults: ["walk": 3, "count": 3])
         walk = d.integer(forKey: "walk")
         count = d.integer(forKey: "count")
+        display = d.string(forKey: "display").flatMap(Display.init) ?? .minutes
         choice = d.data(forKey: "choice").flatMap { try? JSONDecoder().decode(Choice.self, from: $0) }
+        trialStart = d.object(forKey: "trialStart") as? Date
         key = KeyStore.load()
+        keyPage = key == nil && !onTrial
     }
 
     private func saveChoice() {
@@ -70,15 +78,32 @@ final class Model: ObservableObject {
     }
 
     func refresh() async {
-        guard let key, let asked = choice?.gtfsIds else { return }
+        guard key != nil || onTrial, let asked = choice?.gtfsIds else { return }
         do {
-            let list = try await fetchDepartures(ids: asked, key: key)
+            let list = if let key { try await fetchDepartures(ids: asked, key: key) } else { try await Trial.fetch(ids: asked) }
             guard choice?.gtfsIds == asked else { return }   // another stop was picked meanwhile
             departures = list; lastSuccess = Date(); error = nil
+            if key == nil && trialStart == nil { trialStart = Date() }
         } catch {
             guard choice?.gtfsIds == asked else { return }
             self.error = error as? FetchError ?? .offline
+            if key == nil && trialStart == nil { keyPage = true }   // no trial to show, so explain the key
         }
+        onChange?()
+    }
+
+    /// Starts with a station near the person, so that the first thing they see is live departures.
+    func suggestStart() async {
+        guard choice == nil, start == nil else { return }
+        let s = await Start.fetch()
+        guard choice == nil, let g = s.stop(in: groups), let d = g.directions.first else { return }
+        start = s
+        pick(g, d)
+    }
+
+    func endTrial() {
+        departures = []; lastSuccess = nil; error = nil
+        keyPage = true
         onChange?()
     }
 
@@ -90,6 +115,7 @@ final class Model: ObservableObject {
         catch { return (error as? FetchError ?? .offline).text }
         guard KeyStore.save(k) else { return "The Keychain refused to save the key" }
         key = k
+        keyPage = false
         await refresh()
         return nil
     }
@@ -131,6 +157,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = Model()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var window: NSWindow?
+    private var switching: Timer?
+    private var showTime = false
+    private var trialEnd: Timer?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         // Without an Edit menu, Cmd+V would not work in the key field.
@@ -148,8 +177,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
         item.menu = menu
-        model.onChange = { [weak self] in self?.showTitle() }
-        showTitle()
+        model.onChange = { [weak self] in self?.update() }
+        update()
 
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in Task { @MainActor in await self?.tick() } }
         timer.tolerance = 5
@@ -158,7 +187,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in await self?.tick() }
         }
         Task { await tick() }
-        if model.key == nil || model.choice == nil { openSettings() }
+        if model.key == nil || model.choice == nil {
+            // The item needs a moment to get its place in the menu bar.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.openSettings() }
+        }
     }
 
     // Opening the app again shows Settings, also when the menu bar has no room for the item.
@@ -170,18 +202,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showTitle() {
-        item.button?.title = title
+        item.button?.attributedTitle = title
     }
 
-    private var title: String {
-        guard model.key != nil else { return "🚌 add key" }
-        guard let c = model.choice else { return "🚌 choose stop" }
+    private func update() {
+        if model.display != .both {
+            switching?.invalidate(); switching = nil
+            showTime = model.display == .time
+        } else if switching == nil {
+            let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.showTime.toggle(); self?.showTitle() }
+            }
+            t.tolerance = 0.5
+            RunLoop.main.add(t, forMode: .common)
+            switching = t
+        }
+        if model.key == nil, model.trialStart != nil, model.onTrial, trialEnd == nil {
+            let t = Timer(timeInterval: Trial.left(since: model.trialStart), repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.model.key == nil else { return }
+                    self.model.endTrial()
+                    self.openSettings()
+                }
+            }
+            RunLoop.main.add(t, forMode: .common)
+            trialEnd = t
+        }
+        showTitle()
+    }
+
+    private var title: NSAttributedString {
+        func plain(_ s: String) -> NSAttributedString { NSAttributedString(string: s, attributes: [.font: NSFont.menuBarFont(ofSize: 0)]) }
+        if model.key == nil && (!model.onTrial || (model.trialStart == nil && model.error != nil)) { return plain("🚌 add key") }
+        guard let c = model.choice else { return plain("🚌 choose stop") }
         // Short outages keep the last known times; after 10 minutes they can't be trusted.
         guard let t = model.lastSuccess, -t.timeIntervalSinceNow < 600 else {
-            return "\(icon(forType: c.type)) " + (model.error == nil ? "…" : "?")
+            return plain("\(icon(forType: c.type)) " + (model.error == nil ? "…" : "?"))
         }
-        return menuBarTitle(upcoming(model.departures, choice: c, now: Date()), type: c.type,
-                            walk: model.walk, count: model.count, now: Date())
+        let texts = menuBarTexts(upcoming(model.departures, choice: c, now: Date()), walk: model.walk, count: model.count, now: Date())
+        if texts.isEmpty { return plain("\(icon(forType: c.type)) –") }
+        let out = NSMutableAttributedString()
+        for (i, t) in texts.enumerated() {
+            if i > 0 { out.append(plain("    ")) }
+            let shown = NSMutableAttributedString(attributedString: plain(showTime ? t.time : t.minutes))
+            if model.display == .both {
+                // Widen the shorter text to the longer one, so that nothing moves when they switch.
+                let gap = max(plain(t.time).size().width, plain(t.minutes).size().width) - shown.size().width
+                shown.addAttribute(.kern, value: gap, range: NSRange(location: shown.length - 1, length: 1))
+            }
+            out.append(shown)
+        }
+        return out
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -195,6 +266,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if list.isEmpty && model.error == nil && model.lastSuccess != nil {
                 menu.addItem(withTitle: "Nothing in the next 6 hours", action: nil, keyEquivalent: "")
             }
+            menu.addItem(.separator())
+        }
+        if model.key == nil {
+            let left = Int((Trial.left(since: model.trialStart) / 60).rounded(.up))
+            add(menu, left > 0 ? "Trial: \(left) min left. Get a free key…" : "Get a free key…", #selector(openKeyPage), "")
             menu.addItem(.separator())
         }
         add(menu, "Refresh", #selector(refreshNow), "r")
@@ -223,6 +299,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func openKeyPage() {
+        model.keyPage = true
+        openSettings()
+    }
+
     @objc func openSettings() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
@@ -231,13 +312,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
             w.isReleasedWhenClosed = false
-            w.setContentSize(NSSize(width: 480, height: min(800, (NSScreen.main?.visibleFrame.height ?? 800) - 40)))
-            w.center()
             window = w
         }
+        if let window, !window.isVisible { place(window) }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
-        Task { await model.loadStops() }
+        Task {
+            await model.loadStops()
+            await model.suggestStart()
+        }
+    }
+
+    /// Right below the menu bar item, or in the top right corner when the menu bar has no room for the item.
+    private func place(_ w: NSWindow) {
+        let item = item.button?.window?.frame ?? .zero
+        let onItem = NSScreen.screens.first { $0.frame.intersects(item) && item.minY >= $0.visibleFrame.maxY - 2 }
+        guard let area = (onItem ?? NSScreen.main)?.visibleFrame else { return }
+        let size = NSSize(width: 480, height: min(844, area.height - 16))
+        let x = onItem == nil ? area.maxX : item.midX - size.width / 2
+        w.setFrame(NSRect(x: min(max(x, area.minX + 8), area.maxX - size.width - 8), y: area.maxY - size.height - 6,
+                          width: size.width, height: size.height), display: true)
     }
 }
 

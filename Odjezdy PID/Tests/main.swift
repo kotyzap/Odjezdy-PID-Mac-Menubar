@@ -21,13 +21,21 @@ let json = "{\"departures\":[" + [
 ].joined(separator: ",") + "]}"
 let list = try decodeBoard(Data(json.utf8))
 var c = Choice(stop: "S", directionID: "1", destinations: "D", gtfsIds: [], lines: [], type: "tram")
-func title(_ n: Int = 3) -> String { menuBarTitle(upcoming(list, choice: c, now: now), type: c.type, walk: 3, count: n, now: now) }
+func join(_ l: [Departure], _ now: Date, _ n: Int = 3, _ text: (MenuBarText) -> String = { $0.minutes }) -> String {
+    menuBarTexts(l, walk: 3, count: n, now: now).map(text).joined(separator: "    ")
+}
+func title(_ n: Int = 3) -> String { join(upcoming(list, choice: c, now: now), now, n) }
 check("title uses predicted time, hides under 3 min", title() == "🚌 189 - 8 min    🚋 22 - 10 min    🚇 A - 12 min", title())
+let times = join(upcoming(list, choice: c, now: now), now) { $0.time }
+check("as times, with the delay", times == "🚌 189 - 07:46    🚋 22 - 07:48    🚇 A - 07:50", times)
 check("count", title(1) == "🚌 189 - 8 min", title(1))
 c.hidden = ["189", "22", "A"]
 check("hidden lines; over an hour shows clock", title() == "🚎 58 - 09:00", title())
 c.hidden.append("58")
-check("nothing left", title() == "🚋 –", title())
+check("nothing left", title().isEmpty, title())
+let trial = try Trial.decode(Data(#"[{"type":3,"line":"189","to":"Kačerov","leaves":"2027-01-01T07:46:00+01:00","late":5},{"type":0,"line":"22","to":"X","leaves":"2027-01-01T07:48:00+01:00","late":null}]"#.utf8))
+check("trial departures", join(trial, now) == "🚌 189 - 8 min    🚋 22 - 10 min" && trial.map(\.status) == ["+5 min late", "timetable"], join(trial, now))
+check("trial time", Trial.left(since: nil) == 300 && Trial.left(since: now, now: now + 60) == 240 && Trial.left(since: now, now: now + 400) == 0 && Trial.left(since: now + 50, now: now) == 300)
 check("status", list[1].status == "+5 min late" && list[0].status == "timetable")
 
 if CommandLine.arguments.count > 1 {
@@ -40,6 +48,12 @@ if CommandLine.arguments.count > 1 {
         let t = Date(); let hits = search(q, in: g)
         print("     search \(q) (\(Int(-t.timeIntervalSinceNow * 1000)) ms): \(hits.prefix(3).map(\.name))")
     }
+    check("stop 458 is the fallback", Start(node: 458, guess: false).stop(in: g)?.name == "Smíchovské nádraží")
+    if CommandLine.arguments.count > 2 {   // the website's hubs.json
+        let hubs = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))) as! [[Any]]
+        for h in hubs { print("     hub \(h[0]): \(Start(node: h[3] as! Int, guess: true).stop(in: g)?.name ?? "MISSING")") }
+    }
+    print("     start: \(await Start.fetch())")
     check("search ignores accents", search("kacerov", in: g).first?.name == "Kačerov")
     for q in ["22", "s9", "A", "22 malo", "189 TEMPO", "P2"] {
         let t = Date(); let h = searchLine(q, in: g)
@@ -70,7 +84,7 @@ if CommandLine.arguments.count > 1 {
                     let l = try await fetchDepartures(ids: d.gtfsIds, key: key)
                     let ch = Choice(stop: s, directionID: d.id, destinations: d.destinations, gtfsIds: d.gtfsIds, lines: d.lines, type: d.type)
                     let n = Date()
-                    print("LIVE \(stop.name) → \(d.destinations): \(menuBarTitle(upcoming(l, choice: ch, now: n), type: d.type, walk: 3, count: 3, now: n))")
+                    print("LIVE \(stop.name) → \(d.destinations): \(join(upcoming(l, choice: ch, now: n), n))")
                     check("live \(s) \(d.platform)", true)
                 } catch { check("live \(s) \(d.platform)", false, error) }
             }

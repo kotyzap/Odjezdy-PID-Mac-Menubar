@@ -18,6 +18,7 @@ struct StopList: Codable {
 struct StopGroup: Codable {
     var name: String
     let municipality: String?
+    let node: Int
     let stops: [Platform]
 }
 
@@ -150,6 +151,25 @@ func searchLine(_ query: String, in groups: [StopGroup]) -> [LineHit] {
     }
 }
 
+/// A station to start with, picked by odjezdypid.4xs.dev from the rough position of the internet connection.
+struct Start: Decodable {
+    let node: Int
+    let guess: Bool   // false when the position says nothing useful
+
+    static func fetch() async -> Start {
+        let r = URLRequest(url: URL(string: "https://odjezdypid.4xs.dev/api/departures")!, timeoutInterval: 5)
+        if let (data, _) = try? await URLSession.shared.data(for: r), let s = try? JSONDecoder().decode(Start.self, from: data) { return s }
+        return Start(node: 458, guess: false)   // Smíchovské nádraží
+    }
+
+    /// A railway station can share its number with the city stop next to it. The busier one is the city stop.
+    func stop(in groups: [StopGroup]) -> StopGroup? {
+        groups.filter { $0.node == node }.max { a, b in
+            a.stops.reduce(0) { $0 + $1.lines.count } < b.stops.reduce(0) { $0 + $1.lines.count }
+        }
+    }
+}
+
 // MARK: Golemio departures
 
 struct Board: Decodable {
@@ -196,12 +216,13 @@ func icon(forType t: String) -> String {
 }
 
 enum FetchError: Error, Equatable {
-    case badKey, stopGone, http(Int), offline, unreadable
+    case badKey, stopGone, http(Int), trial(Int), offline, unreadable
     var text: String {
         switch self {
         case .badKey: return "Golemio rejected the API key"
         case .stopGone: return "Golemio doesn't know this stop any more. Choose it again."
         case .http(let c): return "Golemio error \(c)"
+        case .trial: return "The trial is busy at the moment"
         case .offline: return "No connection"
         case .unreadable: return "Golemio sent an answer this app can't read"
         }
@@ -234,6 +255,39 @@ func fetchDepartures(ids: [String], key: String) async throws -> [Departure] {
     return list
 }
 
+/// Live departures for people who don't have a key yet, answered by odjezdypid.4xs.dev.
+enum Trial {
+    static let length: TimeInterval = 300
+
+    struct Row: Decodable { let type: Int; let line: String?; let to: String; let leaves: Date; let late: Int? }
+
+    static func left(since start: Date?, now: Date = Date()) -> TimeInterval {
+        guard let start else { return length }
+        return min(length, max(0, length - now.timeIntervalSince(start)))
+    }
+
+    static func decode(_ data: Data) throws -> [Departure] {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return try d.decode([Row].self, from: data).map {
+            Departure(departure_timestamp: .init(predicted: $0.leaves, scheduled: $0.leaves),
+                      delay: .init(is_available: $0.late != nil, minutes: $0.late),
+                      route: .init(short_name: $0.line, type: $0.type), trip: .init(headsign: $0.to))
+        }
+    }
+
+    static func fetch(ids: [String]) async throws -> [Departure] {
+        var c = URLComponents(string: "https://odjezdypid.4xs.dev/api/departures")!
+        c.queryItems = [URLQueryItem(name: "ids", value: ids.joined(separator: ","))]
+        let r = URLRequest(url: c.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { throw FetchError.offline }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else { throw code == 404 ? FetchError.stopGone : FetchError.trial(code) }
+        guard let list = try? decode(data) else { throw FetchError.unreadable }
+        return list
+    }
+}
+
 // MARK: What the menu bar shows
 
 let clock: DateFormatter = {
@@ -249,11 +303,18 @@ func upcoming(_ all: [Departure], choice: Choice, now: Date) -> [Departure] {
         .sorted { $0.leaves < $1.leaves }
 }
 
-func menuBarTitle(_ list: [Departure], type: String, walk: Int, count: Int, now: Date) -> String {
-    let shown = list.filter { $0.minutes(now) >= walk }.prefix(count)
-    if shown.isEmpty { return "\(icon(forType: type)) –" }
-    return shown.map {
-        let m = $0.minutes(now)
-        return "\($0.icon) \($0.line) - " + (m > 60 ? clock.string(from: $0.leaves) : "\(m) min")
-    }.joined(separator: "    ")
+enum Display: String, CaseIterable {
+    case minutes, time, both
+    var name: String { ["minutes": "Minutes", "time": "Time", "both": "Both"][rawValue]! }
+}
+
+struct MenuBarText {
+    let minutes: String, time: String
+}
+
+func menuBarTexts(_ list: [Departure], walk: Int, count: Int, now: Date) -> [MenuBarText] {
+    list.filter { $0.minutes(now) >= walk }.prefix(count).map {
+        let m = $0.minutes(now), start = "\($0.icon) \($0.line) - ", time = start + clock.string(from: $0.leaves)
+        return MenuBarText(minutes: m > 60 ? time : start + "\(m) min", time: time)
+    }
 }

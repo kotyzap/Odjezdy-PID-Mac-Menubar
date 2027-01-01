@@ -13,7 +13,9 @@ The next departures from your Prague public transport stop, live in the Mac menu
 - Shows up to three departures. The open menu lists more, with delays.
 - Works for buses, trams, metro, trains, trolleybuses, ferries and the funicular.
 - Hides departures you can't catch any more. You set the limit.
-- Needs macOS 13 or newer and your own free [Golemio API key](https://api.golemio.cz/api-keys/), which stays in your Mac's Keychain.
+- Shows the minutes left, the time, or both in turn.
+- Works for 5 minutes without a key, so you can try it first.
+- Needs macOS 13 or newer, and after the trial your own free [Golemio API key](https://api.golemio.cz/api-keys/), which stays in your Mac's Keychain.
 
 The app isn't registered with Apple, so the first launch needs System Settings > Privacy & Security > Open Anyway. It hasn't been tested on an Intel Mac yet.
 
@@ -22,7 +24,7 @@ The app isn't registered with Apple, so the first launch needs System Settings >
 1. [Sign up at Golemio](https://api.golemio.cz/api-keys/auth/sign-up) with your email and a password.
 2. Open the email from Golemio and confirm your registration.
 3. [Sign in](https://api.golemio.cz/api-keys/), create a new API key and copy all of it.
-4. In Odjezdy PID, paste it into the "API key" field and click "Save key".
+4. In Odjezdy PID, click "Get a free key", paste it into the "API key" field and click "Save key".
 
 ## Build
 
@@ -38,7 +40,7 @@ cd "Odjezdy PID"
 
 The page is in `Website/public` and runs on Cloudflare Workers. To deploy it, run `npx wrangler deploy` in `Website`.
 
-The demo starts with a bigger station near the visitor. `Website/src/worker.js` picks it from Cloudflare's approximate position of their network, which it doesn't store, and falls back to Smíchovské nádraží. "Try your location now" finds the nearest stop in the browser and sends only the stop number. Live departures need a Golemio key as the Worker secret `GOLEMIO_KEY`; without it the page shows made-up times. `python3 stops.py` updates the stop lists.
+The demo starts with a bigger station near the visitor. `Website/src/worker.js` picks it from Cloudflare's approximate position of their network, which it doesn't store, and falls back to Smíchovské nádraží. "Try your location now" finds the nearest stop in the browser and sends only the stop number. Live departures need a Golemio key as the Worker secret `GOLEMIO_KEY`; without it the page shows made-up times. The app's 5-minute trial uses the same Worker, with a daily limit for each network. `python3 stops.py` updates the stop lists.
 
 ## Credits
 
